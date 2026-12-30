@@ -1,0 +1,25 @@
+# Overlay publik: pakai bersama docker-compose.yml
+#   docker compose -f docker-compose.yml -f docker-compose.public.yml up -d --build
+services:
+  learnhub:
+    ports: !override
+      # Hanya dari localhost/LAN lewat Caddy; port 8080 tidak dibuka ke publik.
+      - "127.0.0.1:8080:8080"
+  caddy:
+    image: caddy:2
+    container_name: learnhub-caddy
+    restart: unless-stopped
+    depends_on:
+      - learnhub
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+
+volumes:
+  caddy-data:
+  caddy-config:
