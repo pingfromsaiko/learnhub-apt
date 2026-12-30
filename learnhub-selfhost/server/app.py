@@ -262,6 +262,146 @@ Get-NetTCPConnection -LocalPort 3389 -State Listen''',
         "catatan": "Remote Desktop juga bisa diaktifkan lewat GUI Server Manager > Local Server > Remote Desktop. Pastikan hanya user yang berhak yang boleh login RDP, dan jangan expose port 3389 ke internet.",
     },
 }
+# Materi teori per topik, tampil di halaman Materi saja.
+# Contoh konfigurasi tetap di NOTES dan tampil di halaman Lab saja.
+THEORY = {
+    "cek-agen": {
+        "ringkasan": "Agen adalah program kecil yang berjalan di VM siswa dan bertugas membaca konfigurasi, lalu melaporkannya ke server Learnhub Kisvoca. Agen selalu menghubungi server dari dalam VM, jadi VM tidak perlu dibuka portnya dan tidak perlu bisa diakses dari luar. Kode pairing LH-XXXX dipakai sekali untuk mengikat VM ke akun siswa, sesudah itu agen memakai token rahasia setiap kali melapor.",
+        "poin": [
+            "Agen hanya membaca konfigurasi, tidak mengubah apa pun di VM.",
+            "Validasi dijalankan dari web, agen menerima perintah lalu mengirim hasil biner 1 untuk benar dan 0 untuk salah.",
+            "Status Online berarti agen baru saja melapor ke server, biasanya dalam hitungan detik.",
+            "Kode pairing jangan dibagikan ke teman, karena siapa pun yang memasukkannya bisa mengklaim VM itu ke akunnya.",
+        ],
+    },
+    "hostname-timezone": {
+        "ringkasan": "Hostname adalah nama identitas sebuah komputer di jaringan, dipakai untuk mengenali perangkat dan sering muncul di log serta prompt terminal. Timezone menentukan jam lokal yang ditampilkan sistem. Server yang jamnya salah bisa membuat log sulit ditelusuri, jadwal tugas meleset, dan sertifikat HTTPS dianggap belum berlaku atau sudah kedaluwarsa.",
+        "poin": [
+            "Hostname yang baik singkat, huruf kecil, dan menggambarkan fungsi server.",
+            "Nama hostname juga sebaiknya ditulis di berkas hosts supaya bisa dipanggil dari dalam mesin sendiri.",
+            "Timezone Indonesia bagian barat adalah Asia/Jakarta, bagian tengah Asia/Makassar, bagian timur Asia/Jayapura.",
+            "Mengubah hostname biasanya baru terasa penuh setelah restart atau login ulang.",
+        ],
+    },
+    "ip-statis": {
+        "ringkasan": "Alamat IP adalah nomor identitas perangkat di jaringan. IP dinamis diberikan otomatis oleh DHCP dan bisa berubah, sedangkan IP statis diatur manual dan tetap. Server memakai IP statis supaya layanan di dalamnya selalu bisa ditemukan di alamat yang sama. Satu alamat lengkap terdiri dari IP, netmask, gateway untuk keluar jaringan, dan DNS untuk menerjemahkan nama domain.",
+        "poin": [
+            "Netmask 255.255.255.0 atau /24 berarti 254 alamat host bisa dipakai dalam satu jaringan.",
+            "Alamat berakhiran .0 adalah alamat jaringan dan .255 adalah broadcast, dua duanya tidak boleh dipakai perangkat.",
+            "Gateway adalah pintu keluar menuju jaringan lain, termasuk internet.",
+            "Dua perangkat dengan IP sama akan bentrok dan koneksinya putus putus.",
+        ],
+    },
+    "user-permission": {
+        "ringkasan": "Linux adalah sistem multiuser, setiap orang sebaiknya punya akun sendiri supaya aktivitasnya bisa dilacak dan haknya bisa dibatasi. Grup dipakai untuk memberi hak yang sama ke banyak user sekaligus. Permission mengatur siapa yang boleh membaca, menulis, dan menjalankan berkas, dibagi untuk pemilik, grup, dan orang lain.",
+        "poin": [
+            "Angka permission: 4 untuk baca, 2 untuk tulis, 1 untuk eksekusi, lalu dijumlahkan.",
+            "Permission 750 berarti pemilik bebas, grup bisa baca dan eksekusi, orang lain tidak bisa apa apa.",
+            "User root berkuasa penuh, jadi pekerjaan harian sebaiknya memakai user biasa dan sudo seperlunya.",
+            "Folder home user adalah wilayah pribadinya, permissionnya jangan dibuka untuk semua orang.",
+        ],
+    },
+    "ssh-aman": {
+        "ringkasan": "SSH adalah cara masuk dan mengelola server dari jauh lewat terminal dengan koneksi terenkripsi. Karena SSH adalah pintu masuk server, pengamanannya penting: port bawaan 22 paling sering dipindai penyerang, login root langsung berbahaya, dan password mudah ditebak atau dicoba berulang kali. Kunci SSH jauh lebih kuat daripada password.",
+        "poin": [
+            "Memindah port SSH mengurangi serangan otomatis, tapi bukan pengganti pengamanan lain.",
+            "PermitRootLogin no memaksa masuk sebagai user biasa dulu, baru naik hak dengan sudo.",
+            "Login kunci memakai pasangan kunci publik di server dan kunci privat di komputer siswa.",
+            "Jangan matikan login password sebelum yakin login kunci berhasil, nanti terkunci di luar.",
+        ],
+    },
+    "nginx-index": {
+        "ringkasan": "Web server adalah program yang melayani halaman web ke browser lewat protokol HTTP atau HTTPS. Nginx adalah web server yang ringan dan cepat, banyak dipakai untuk situs dan sebagai reverse proxy. Halaman utama yang tampil pertama kali biasanya bernama index.html di folder root web.",
+        "poin": [
+            "HTTP berjalan di port 80, HTTPS di port 443 dengan enkripsi.",
+            "Folder root bawaan Nginx di Debian adalah /var/www/html.",
+            "Reverse proxy berarti Nginx menerima pengunjung lalu meneruskannya ke aplikasi di belakangnya.",
+            "Perintah curl ke localhost dipakai untuk mengetes web server dari dalam mesin sendiri.",
+        ],
+    },
+    "docker-container": {
+        "ringkasan": "Container adalah cara menjalankan aplikasi beserta semua kebutuhannya dalam wadah terpisah, tanpa mengotori sistem utama. Docker adalah alat paling populer untuk itu. Image adalah cetakan aplikasinya, container adalah hasil jalan dari cetakan itu. Satu server bisa menjalankan banyak container sekaligus dengan port yang berbeda beda.",
+        "poin": [
+            "Container lebih ringan dari VM karena berbagi kernel dengan sistem utama.",
+            "Port container harus dipetakan ke port host supaya bisa diakses dari luar.",
+            "Data di dalam container hilang saat container dihapus, kecuali disimpan di volume.",
+            "Nama container yang jelas memudahkan pengelolaan saat jumlahnya banyak.",
+        ],
+    },
+    "win-cek-agen": {
+        "ringkasan": "Di Windows Server, agen Learnhub Kisvoca berjalan sebagai tugas terjadwal dengan hak SYSTEM, membaca konfigurasi lewat PowerShell, lalu melaporkannya ke server. Cara kerjanya sama seperti di Linux: agen yang menghubungi server, memakai kode pairing LH-XXXX untuk pengikatan pertama ke akun siswa.",
+        "poin": [
+            "Installer agen harus dijalankan sebagai Administrator.",
+            "Agen hanya membaca konfigurasi, tidak mengubah pengaturan server.",
+            "Kode pairing bisa ditampilkan lagi kapan pun dengan mode ShowCode.",
+            "Hasil validasi berbentuk biner, 1 benar dan 0 masih salah.",
+        ],
+    },
+    "win-hostname-ip": {
+        "ringkasan": "Sama seperti di Linux, Windows Server butuh hostname yang jelas dan IP statis supaya layanannya selalu ditemukan di alamat yang sama. Ini makin penting di Windows Server karena banyak peran, terutama Active Directory dan DNS, sangat bergantung pada alamat yang tidak berubah.",
+        "poin": [
+            "Mengubah hostname di Windows butuh restart supaya berlaku penuh.",
+            "IP statis diatur manual lengkap dengan netmask, gateway, dan DNS.",
+            "Server yang akan jadi domain controller wajib IP statis sebelum dipromosikan.",
+            "Alamat .0 dan .255 dalam jaringan /24 tidak boleh dipakai perangkat.",
+        ],
+    },
+    "win-adds-dns": {
+        "ringkasan": "Active Directory Domain Services adalah layanan direktori Microsoft untuk mengelola user, komputer, dan kebijakan secara terpusat dalam sebuah domain. Komputer yang bergabung ke domain bisa login memakai akun domain yang sama di mana pun. DNS adalah pasangan wajibnya, karena klien mencari domain controller lewat catatan DNS.",
+        "poin": [
+            "Domain controller adalah server yang memegang database Active Directory.",
+            "Nama domain lokal biasanya memakai akhiran .local, contohnya kisvoca.local.",
+            "Group Policy adalah cara mengatur banyak komputer sekaligus dari domain controller.",
+            "Kalau DNS salah, klien gagal menemukan domain dan tidak bisa bergabung.",
+        ],
+    },
+    "win-dhcp": {
+        "ringkasan": "DHCP adalah layanan yang membagikan alamat IP secara otomatis ke perangkat di jaringan, lengkap dengan netmask, gateway, dan DNS. Tanpa DHCP, setiap perangkat harus diatur manual satu per satu. Rentang alamat yang dibagikan disebut scope, dan alamat penting seperti server harus dikecualikan dari rentang itu.",
+        "poin": [
+            "Klien meminta alamat lewat proses Discover, Offer, Request, Acknowledge.",
+            "Lease adalah masa pinjam alamat, sesudah habis klien memperpanjangnya.",
+            "Reservasi dipakai supaya perangkat tertentu selalu dapat IP yang sama.",
+            "Di jaringan domain, DHCP Server perlu diauthorize dulu di Active Directory.",
+        ],
+    },
+    "win-iis": {
+        "ringkasan": "IIS atau Internet Information Services adalah web server bawaan Windows Server. Fungsinya sama seperti Nginx di Linux, melayani halaman web lewat HTTP dan HTTPS. IIS dikelola lewat Server Manager dan konsol IIS Manager, dan bisa menampung banyak situs dalam satu server dibedakan dari nama domainnya.",
+        "poin": [
+            "Folder root bawaan IIS adalah C:\\inetpub\\wwwroot.",
+            "Layanan IIS bernama W3SVC, harus berstatus Running supaya situs bisa dibuka.",
+            "Binding menentukan alamat, port, dan nama domain yang dilayani sebuah situs.",
+            "Halaman utama biasanya bernama index.html atau Default.htm.",
+        ],
+    },
+    "win-user-grup": {
+        "ringkasan": "Windows membedakan user lokal yang hanya berlaku di satu komputer dan user domain yang berlaku di seluruh jaringan. Grup dipakai untuk memberi hak ke banyak user sekaligus, misalnya grup Administrators untuk pengelola dan grup khusus untuk bagian tertentu. Kebijakan password menjaga akun tidak memakai password lemah.",
+        "poin": [
+            "Di domain controller, user dan grup dibuat di Active Directory, bukan lokal.",
+            "Prinsip hak minimum: beri hak secukupnya, jangan semua orang jadi administrator.",
+            "Akun bawaan seperti Administrator dan Guest sebaiknya tidak dipakai harian.",
+            "Password yang kuat itu panjang dan tidak dipakai ulang di tempat lain.",
+        ],
+    },
+    "win-file-sharing": {
+        "ringkasan": "File sharing lewat SMB memungkinkan folder di server diakses dari komputer lain di jaringan, seperti drive bersama. Hak akses diatur dua lapis: permission share dan permission NTFS, yang berlaku adalah yang paling ketat di antara keduanya. SMB versi 1 sudah tua dan berbahaya, harus selalu dimatikan.",
+        "poin": [
+            "Share bawaan berakhiran tanda dolar adalah share administratif tersembunyi.",
+            "Beri hak tulis hanya ke yang memang perlu mengubah isi folder.",
+            "SMBv1 adalah celah serangan ransomware terkenal, jangan pernah diaktifkan.",
+            "Folder bersama sebaiknya di folder khusus, bukan folder sistem.",
+        ],
+    },
+    "win-rdp-firewall": {
+        "ringkasan": "Remote Desktop Protocol atau RDP memungkinkan mengelola Windows Server dari jauh dengan tampilan desktop penuh, berjalan di port 3389. Firewall adalah penjaga lalu lintas jaringan yang menentukan koneksi apa saja yang boleh masuk dan keluar. Membuka RDP tanpa firewall yang benar sama dengan membuka pintu server ke semua orang.",
+        "poin": [
+            "RDP sebaiknya hanya dibuka untuk jaringan lokal atau lewat VPN, bukan langsung ke internet.",
+            "Firewall Windows punya tiga profil: Domain, Private, dan Public.",
+            "Aturan firewall bisa dibatasi hanya dari alamat IP tertentu yang dipercaya.",
+            "Akun yang boleh masuk lewat RDP harus dibatasi dan passwordnya kuat.",
+        ],
+    },
+}
+
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 _db_lock = threading.Lock()
@@ -761,6 +901,8 @@ input.pin-input{
   font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.55;
 }
 .note-warn{border-left:3px solid var(--teal);padding-left:10px}
+.theory-points{margin:6px 0;padding-left:20px;color:var(--muted)}
+.theory-points li{margin:4px 0}
 .chip{
   display:inline-flex;align-items:center;gap:7px;padding:3px 11px;border-radius:999px;
   font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);
@@ -988,14 +1130,14 @@ footer.site .wrap{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-bet
   <div id="page-materi" class="page hidden">
     <p class="eyebrow">Materi</p>
     <h1>Materi Linux Debian &amp; Windows Server</h1>
-    <p class="lede">Buka catatan tiap topik untuk membaca tujuan dan contoh konfigurasinya, lalu tandai yang sudah kamu baca; progresnya tersimpan di akunmu. Contoh memakai target bawaan agen, sesuaikan dengan instruksi guru bila berbeda.</p>
+    <p class="lede">Halaman ini khusus materi teori. Baca penjelasan tiap topik, lalu tandai yang sudah kamu baca; progresnya tersimpan di akunmu. Contoh konfigurasi dan praktiknya ada di halaman Lab.</p>
     <div class="card"><div id="topicList">Memuat…</div></div>
   </div>
 
   <div id="page-lab" class="page hidden">
     <p class="eyebrow">Lab</p>
     <h1>Lab Linux Debian &amp; Windows Server</h1>
-    <p class="lede">Buka contoh konfigurasi tiap lab, kerjakan di VM-mu, lalu validasi hasilnya. Contoh memakai target bawaan agen, sesuaikan dengan instruksi guru bila berbeda.</p>
+    <p class="lede">Halaman ini khusus praktik. Buka contoh konfigurasi tiap lab, kerjakan di VM-mu, lalu validasi hasilnya. Teorinya ada di halaman Materi. Contoh memakai target bawaan agen, sesuaikan dengan instruksi guru bila berbeda.</p>
     <div class="card"><div id="labList">Memuat…</div></div>
   </div>
 
@@ -1117,10 +1259,17 @@ powershell -ExecutionPolicy Bypass -File $env:TEMP\install-learnhub.ps1 -ServerU
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let me=null, selectedServer=null, statusData=null;
-const TOPICS=__TOPICS_JSON__, LABS=__LABS_JSON__, NOTES=__NOTES_JSON__;
+const TOPICS=__TOPICS_JSON__, LABS=__LABS_JSON__, NOTES=__NOTES_JSON__, THEORY=__THEORY_JSON__;
+function theoryHtml(id){
+  const n=THEORY[id]; if(!n) return '';
+  return '<details class="note"><summary>Baca materi teori</summary>'+
+    '<div class="note-body"><p>'+esc(n.ringkasan)+'</p>'+
+    '<ul class="theory-points">'+n.poin.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+
+    '</div></details>';
+}
 function noteHtml(id){
   const n=NOTES[id]; if(!n) return '';
-  return '<details class="note"><summary>Catatan &amp; contoh konfigurasi</summary>'+
+  return '<details class="note"><summary>Contoh konfigurasi lab</summary>'+
     '<div class="note-body"><p>'+esc(n.tujuan)+'</p>'+
     '<pre class="note-code">'+esc(n.contoh)+'</pre>'+
     (n.catatan?'<p class="note-warn">'+esc(n.catatan)+'</p>':'')+
@@ -1300,7 +1449,7 @@ async function refresh(){
       return '<div class="row-item"><div class="grow"><span class="title">'+esc(t[1])+'</span></div>'+
         (read?'<span class="chip done">Sudah dibaca</span>':
         '<button type="button" class="btn ghost small" onclick="markRead(\''+t[0]+'\')">Tandai selesai dibaca</button>')+
-        noteHtml(t[0])+'</div>';
+        theoryHtml(t[0])+'</div>';
     }).join('');
     $('labList').innerHTML=LABS.map(l=>
       '<div class="row-item"><div class="grow"><span class="title">'+esc(l[1])+'</span></div>'+
@@ -1459,7 +1608,8 @@ class Handler(BaseHTTPRequestHandler):
                     .replace("__ROBOTS__", robots)
                     .replace("__TOPICS_JSON__", json.dumps(TOPICS))
                     .replace("__LABS_JSON__", json.dumps(LABS))
-                    .replace("__NOTES_JSON__", json.dumps(NOTES))).encode()
+                    .replace("__NOTES_JSON__", json.dumps(NOTES))
+                    .replace("__THEORY_JSON__", json.dumps(THEORY))).encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
