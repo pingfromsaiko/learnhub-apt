@@ -6,7 +6,7 @@ pun bisa pairing dan validasi tanpa membuka port.
 
 ## Syarat
 1. IP public (statis lebih baik; bila dinamis, pakai DDNS).
-2. Domain/subdomain, misalnya `learnhub.kisvoca.id`.
+2. Domain/subdomain, misalnya `learnhub.smkislamkrembung.sch.id`.
 3. Router bisa port-forward TCP 80 dan 443 ke IP server lab (mis. 192.168.178.7).
    JANGAN forward port 8080, SSH, atau port lain yang tidak perlu.
 4. Akun guru pertama sudah dibuat lewat env `LEARNHUB_ADMIN_*` di `.env`,
@@ -14,27 +14,27 @@ pun bisa pairing dan validasi tanpa membuka port.
    membuat akun siswa.
 
 ## Langkah
-1. Di DNS domain, buat record A: `learnhub` -> IP public kamu.
-   Tunggu propagasi, cek: `nslookup learnhub.kisvoca.id`
+1. Di DNS domain, buat record A: `learnhub` -> IP public kamu (subdomain, domain utama smkislamkrembung.sch.id tetap untuk web sekolah dan tidak diganggu).
+   Tunggu propagasi, cek: `nslookup learnhub.smkislamkrembung.sch.id`
 2. Di router, forward TCP 80 -> 192.168.178.7:80 dan TCP 443 -> 192.168.178.7:443
    (sesuaikan IP server lab). Bila ada firewall di server, izinkan 80/443.
 3. Di server lab:
    ```bash
    cd /opt/learnhub/learnhub-selfhost
    # ambil Caddyfile + docker-compose.public.yml dari repo ini ke folder ini
-   nano Caddyfile   # ganti learnhub.contoh.id dengan domainmu
+   nano Caddyfile   # ganti learnhub.smkislamkrembung.sch.id dengan domainmu
    docker compose -f docker-compose.yml -f docker-compose.public.yml up -d --build
    docker compose -f docker-compose.yml -f docker-compose.public.yml logs -f caddy
    ```
    Caddy mengambil sertifikat HTTPS Let's Encrypt otomatis. Syaratnya DNS sudah
    menunjuk ke IP public dan port 80/443 sampai ke server.
-4. Buka `https://learnhub.kisvoca.id` dari jaringan luar (mis. data seluler).
+4. Buka `https://learnhub.smkislamkrembung.sch.id` dari jaringan luar (mis. data seluler).
    Di jaringan lab, alamat lama `http://192.168.178.7:8080` tetap bisa dipakai
    dari server itu sendiri; siswa lab sebaiknya tetap memakai domain agar
    konfigurasi agennya sama di mana pun.
 5. Konfigurasi agen siswa memakai domain:
-   - Linux: `{"serverUrl":"https://learnhub.kisvoca.id"}`
-   - Windows: `-ServerUrl https://learnhub.kisvoca.id`
+   - Linux: `{"serverUrl":"https://learnhub.smkislamkrembung.sch.id"}`
+   - Windows: `-ServerUrl https://learnhub.smkislamkrembung.sch.id`
 
 ## Keamanan & operasional
 - `.env` tetap rahasia (`chmod 600`), tidak pernah di-commit. Pastikan

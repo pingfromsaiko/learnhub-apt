@@ -1,4 +1,4 @@
 # Ganti domain ini dengan domain Learnhub Kisvoca kamu.
-learnhub.contoh.id {
+learnhub.smkislamkrembung.sch.id {
 	reverse_proxy learnhub:8080
 }
