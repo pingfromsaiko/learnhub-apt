@@ -1130,15 +1130,25 @@ footer.site .wrap{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-bet
   <div id="page-materi" class="page hidden">
     <p class="eyebrow">Materi</p>
     <h1>Materi Linux Debian &amp; Windows Server</h1>
-    <p class="lede">Halaman ini khusus materi teori. Baca penjelasan tiap topik, lalu tandai yang sudah kamu baca; progresnya tersimpan di akunmu. Contoh konfigurasi dan praktiknya ada di halaman Lab.</p>
+    <p class="lede">Halaman ini khusus materi teori. Klik Buka materi untuk masuk ke halaman teorinya, baca sampai selesai, lalu tandai sudah dibaca. Contoh konfigurasi dan praktiknya ada di halaman Lab.</p>
     <div class="card"><div id="topicList">Memuat…</div></div>
   </div>
 
   <div id="page-lab" class="page hidden">
     <p class="eyebrow">Lab</p>
     <h1>Lab Linux Debian &amp; Windows Server</h1>
-    <p class="lede">Halaman ini khusus praktik. Buka contoh konfigurasi tiap lab, kerjakan di VM-mu, lalu validasi hasilnya. Teorinya ada di halaman Materi. Contoh memakai target bawaan agen, sesuaikan dengan instruksi guru bila berbeda.</p>
+    <p class="lede">Halaman ini khusus praktik. Klik Buka lab untuk masuk ke halaman labnya, kerjakan contoh konfigurasinya di VM-mu, lalu validasi hasilnya. Teorinya ada di halaman Materi.</p>
     <div class="card"><div id="labList">Memuat…</div></div>
+  </div>
+
+  <div id="page-materi-detail" class="page hidden">
+    <p class="eyebrow">Materi teori</p>
+    <div id="materiDetail">Memuat…</div>
+  </div>
+
+  <div id="page-lab-detail" class="page hidden">
+    <p class="eyebrow">Lab praktik</p>
+    <div id="labDetail">Memuat…</div>
   </div>
 
   <div id="page-validasi" class="page hidden">
@@ -1260,22 +1270,44 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let me=null, selectedServer=null, statusData=null;
 const TOPICS=__TOPICS_JSON__, LABS=__LABS_JSON__, NOTES=__NOTES_JSON__, THEORY=__THEORY_JSON__;
-function theoryHtml(id){
+function theoryBody(id){
   const n=THEORY[id]; if(!n) return '';
-  return '<details class="note"><summary>Baca materi teori</summary>'+
-    '<div class="note-body"><p>'+esc(n.ringkasan)+'</p>'+
-    '<ul class="theory-points">'+n.poin.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>'+
-    '</div></details>';
+  return '<p>'+esc(n.ringkasan)+'</p>'+
+    '<h2>Poin penting</h2>'+
+    '<ul class="theory-points">'+n.poin.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
 }
-function noteHtml(id){
+function noteBody(id){
   const n=NOTES[id]; if(!n) return '';
-  return '<details class="note"><summary>Contoh konfigurasi lab</summary>'+
-    '<div class="note-body"><p>'+esc(n.tujuan)+'</p>'+
+  return '<p>'+esc(n.tujuan)+'</p>'+
+    '<h2>Contoh konfigurasi</h2>'+
     '<pre class="note-code">'+esc(n.contoh)+'</pre>'+
-    (n.catatan?'<p class="note-warn">'+esc(n.catatan)+'</p>':'')+
-    '</div></details>';
+    (n.catatan?'<p class="note-warn">'+esc(n.catatan)+'</p>':'');
 }
-const PAGE_TITLES={dashboard:'Dashboard',materi:'Materi',lab:'Lab',validasi:'Validasi',riwayat:'Riwayat',guru:'Dashboard Guru'};
+window.openMateri=id=>{
+  const topic=TOPICS.find(x=>x[0]===id); if(!topic) return;
+  const read=statusData&&statusData.materialRead.includes(id);
+  $('materiDetail').innerHTML=
+    '<button type="button" class="btn ghost small" onclick="showPage(\'materi\')">Kembali ke daftar materi</button>'+
+    '<h1>'+esc(topic[1])+'</h1>'+
+    '<div class="card">'+theoryBody(id)+
+    '<p style="margin-top:16px">'+(read?'<span class="chip done">Sudah dibaca</span>':
+      '<button type="button" class="btn" onclick="markRead(\''+id+'\')">Tandai selesai dibaca</button>')+'</p>'+
+    '<p><button type="button" class="btn ghost" onclick="openLab(\''+id+'\')">Lanjut ke lab praktiknya</button></p>'+
+    '</div>';
+  showPage('materi-detail');
+};
+window.openLab=id=>{
+  const lab=LABS.find(x=>x[0]===id); if(!lab) return;
+  $('labDetail').innerHTML=
+    '<button type="button" class="btn ghost small" onclick="showPage(\'lab\')">Kembali ke daftar lab</button>'+
+    '<h1>'+esc(lab[1])+'</h1>'+
+    '<div class="card">'+noteBody(id)+
+    '<p style="margin-top:16px"><button type="button" class="btn" onclick="gotoLab(\''+id+'\')">Validasi lab ini</button></p>'+
+    '<p><button type="button" class="btn ghost" onclick="openMateri(\''+id+'\')">Baca teori lab ini</button></p>'+
+    '</div>';
+  showPage('lab-detail');
+};
+const PAGE_TITLES={dashboard:'Dashboard',materi:'Materi','materi-detail':'Materi',lab:'Lab','lab-detail':'Lab',validasi:'Validasi',riwayat:'Riwayat',guru:'Dashboard Guru'};
 async function api(path,body){
   const r=await fetch(path,{method:body?'POST':'GET',
     headers:{'Content-Type':'application/json','X-LearnHub':'1'},
@@ -1346,17 +1378,20 @@ $('resetForm').onsubmit=async e=>{
 $('logoutBtn').onclick=async()=>{await api('/api/auth/logout',{}).catch(()=>{});me=null;showAuth('login');};
 
 function showPage(page){
+  const navPage=page==='materi-detail'?'materi':(page==='lab-detail'?'lab':page);
   document.querySelectorAll('#mainNav button[data-page]').forEach(b=>{
-    const on=b.dataset.page===page;
+    const on=b.dataset.page===navPage;
     b.classList.toggle('active',on);
     if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
   });
   document.querySelectorAll('.page').forEach(p=>
     p.classList.toggle('hidden',p.id!=='page-'+page));
   document.title=(PAGE_TITLES[page]||'Learnhub Kisvoca')+' | Learnhub Kisvoca';
+  window.scrollTo(0,0);
   if(page==='guru') loadGuru();
   refresh();
 }
+window.showPage=showPage;
 document.querySelectorAll('#mainNav button[data-page]').forEach(b=>
   b.onclick=()=>showPage(b.dataset.page));
 
@@ -1447,14 +1482,12 @@ async function refresh(){
     $('topicList').innerHTML=TOPICS.map(t=>{
       const read=d.materialRead.includes(t[0]);
       return '<div class="row-item"><div class="grow"><span class="title">'+esc(t[1])+'</span></div>'+
-        (read?'<span class="chip done">Sudah dibaca</span>':
-        '<button type="button" class="btn ghost small" onclick="markRead(\''+t[0]+'\')">Tandai selesai dibaca</button>')+
-        theoryHtml(t[0])+'</div>';
+        (read?'<span class="chip done">Sudah dibaca</span>':'')+
+        '<button type="button" class="btn ghost small" onclick="openMateri(\''+t[0]+'\')">Buka materi</button></div>';
     }).join('');
     $('labList').innerHTML=LABS.map(l=>
       '<div class="row-item"><div class="grow"><span class="title">'+esc(l[1])+'</span></div>'+
-      '<button type="button" class="btn ghost small" onclick="gotoLab(\''+l[0]+'\')">Validasi lab ini</button>'+
-      noteHtml(l[0])+'</div>').join('');
+      '<button type="button" class="btn ghost small" onclick="openLab(\''+l[0]+'\')">Buka lab</button></div>').join('');
   }catch(err){
     if(/masuk|login|sesi/i.test(err.message)){me=null;showAuth('login');}
   }
