@@ -806,7 +806,15 @@ footer.site .wrap{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-bet
 
     <div class="card">
       <h2>Catatan validasi server</h2>
-      <p class="muted">Syarat: akunmu sudah terverifikasi, VM hasil clone template sudah menyala, agen LearnHub di VM berjalan, dan VM berada di jaringan lab yang sama dengan server LearnHub.</p>
+      <p class="muted">Syarat: akunmu sudah terverifikasi, VM sudah menyala, agen LearnHub di VM berjalan, dan VM berada di jaringan lab yang sama dengan server LearnHub.</p>
+      <p class="muted"><strong>Install agen dulu (sekali per VM).</strong> Kalau VM-mu belum ada agennya, jalankan perintah ini di VM sebagai root/sudo. Waktu download, VM perlu internet; sesudah agen terpasang, validasi hanya butuh jaringan lab.</p>
+      <pre style="background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-x:auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.55">cd /tmp
+wget pingfromsaiko.github.io/learnhub-apt/b.deb
+sudo apt install ./b.deb
+printf '%s' '{"serverUrl":"http://192.168.178.7:8080"}' | sudo tee /etc/learnhub-agent/config.json
+sudo systemctl restart learnhub-agent
+learnhub-agent-code</pre>
+      <p class="muted">Ganti <strong>192.168.178.7</strong> dengan IP server LearnHub yang diberikan guru. Perintah terakhir menampilkan kode pairing <strong>LH-XXXX</strong> untuk dimasukkan di bawah. Kalau kode tidak tampil, cek <strong>systemctl status learnhub-agent --no-pager</strong>.</p>
       <ol style="margin:8px 0;padding-left:22px">
         <li>Nyalakan VM, lalu baca kode pairing <strong>LH-XXXX</strong> yang tampil di console VM.</li>
         <li>Masukkan kode itu di kolom <strong>Kode pairing dari console VM</strong> di bawah, lalu klik <strong>Hubungkan Server</strong>.</li>
@@ -816,7 +824,7 @@ footer.site .wrap{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-bet
         <li>Baca hasilnya: <strong>1 = benar, 0 = masih salah</strong>. Contoh <strong>11101</strong> artinya empat cek benar dan satu cek masih salah; detailnya menunjukkan bagian yang perlu diperbaiki.</li>
         <li>Perbaiki konfigurasi di VM, lalu validasi lagi. Hasil terakhirmu tercatat di <strong>Riwayat</strong> dan terlihat guru di dashboard.</li>
       </ol>
-      <p class="muted"><strong>Kalau bermasalah:</strong> kode pairing tidak ditemukan berarti VM/agen belum jalan atau alamat server di template salah, laporkan ke guru. Server <strong>Offline</strong> berarti VM mati atau agen tidak menjangkau server; nyalakan VM dan tunggu sebentar, agen menyambung lagi sendiri tanpa pairing ulang. Kalau salah menghubungkan VM, putuskan server dari halaman ini; agen akan menampilkan kode pairing baru.</p>
+      <p class="muted"><strong>Kalau bermasalah:</strong> kode pairing tidak ditemukan berarti VM/agen belum jalan atau alamat server di konfigurasi agen salah, laporkan ke guru. Server <strong>Offline</strong> berarti VM mati atau agen tidak menjangkau server; nyalakan VM dan tunggu sebentar, agen menyambung lagi sendiri tanpa pairing ulang. Kalau salah menghubungkan VM, putuskan server dari halaman ini; agen akan menampilkan kode pairing baru.</p>
       <p class="muted">Kode <strong>LH-XXXX</strong> jangan dibagikan ke siswa lain, karena server yang terhubung tercatat atas nama akun yang memasukkan kodenya.</p>
     </div>
 

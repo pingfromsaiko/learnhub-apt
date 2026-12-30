@@ -2,7 +2,7 @@
 
 Perubahan ini menambahkan kartu **"Catatan validasi server"** di halaman
 **Validasi** web LearnHub self-host, tepat di atas kartu "Hubungkan server".
-Isinya: syarat validasi, langkah pairing `LH-XXXX` sampai klik
+Isinya: syarat validasi, langkah install `learnhub-agent` di VM siswa, langkah pairing `LH-XXXX` sampai klik
 **Validasi Sekarang**, cara membaca hasil biner 1/0, troubleshooting
 (kode tidak ditemukan, server Offline, salah menghubungkan VM), dan
 peringatan jangan membagikan kode pairing.
