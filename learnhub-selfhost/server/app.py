@@ -93,10 +93,10 @@ NOTES = {
         "contoh": r'''cd /tmp
 wget pingfromsaiko.github.io/learnhub-apt/b.deb
 sudo apt install ./b.deb
-printf '%s' '{"serverUrl":"http://192.168.178.7:8080"}' | sudo tee /etc/learnhub-agent/config.json
+printf '%s' '{"serverUrl":"https://learnhub.smkislamkrembung.sch.id:8443"}' | sudo tee /etc/learnhub-agent/config.json
 sudo systemctl restart learnhub-agent
 learnhub-agent-code''',
-        "catatan": "Ganti 192.168.178.7 dengan IP server Learnhub Kisvoca yang diberikan guru. Kode LH-XXXX dari perintah terakhir dimasukkan di halaman Validasi, lalu klik Hubungkan Server sampai statusnya Online. Install cukup sekali per VM.",
+        "catatan": "Alamat servernya sudah memakai alamat publik Learnhub Kisvoca, jadi bisa dipakai dari lab maupun dari rumah. Jangan diganti. Kode LH-XXXX dari perintah terakhir dimasukkan di halaman Validasi, lalu klik Hubungkan Server sampai statusnya Online. Install cukup sekali per VM.",
     },
     "hostname-timezone": {
         "tujuan": "Mengatur nama komputer (hostname) menjadi debian-latihan dan zona waktu menjadi Asia/Jakarta, termasuk file konfigurasi permanennya.",
@@ -181,11 +181,11 @@ sudo docker ps''',
         "tujuan": "Memasang agen Learnhub Kisvoca di VM Windows Server dan menghubungkannya ke akunmu, supaya lab Windows Server bisa divalidasi otomatis dari web.",
         "contoh": r'''# PowerShell sebagai Administrator:
 Invoke-WebRequest https://raw.githubusercontent.com/pingfromsaiko/learnhub-apt/main/windows-agent/install.ps1 -OutFile $env:TEMP\install-learnhub.ps1
-powershell -ExecutionPolicy Bypass -File $env:TEMP\install-learnhub.ps1 -ServerUrl http://192.168.178.7:8080
+powershell -ExecutionPolicy Bypass -File $env:TEMP\install-learnhub.ps1 -ServerUrl https://learnhub.smkislamkrembung.sch.id:8443
 
 # Melihat kode pairing lagi:
 powershell -ExecutionPolicy Bypass -File C:\ProgramData\LearnhubKisvoca\learnhub-agent.ps1 -ShowCode''',
-        "catatan": "Ganti 192.168.178.7 dengan IP server Learnhub Kisvoca yang diberikan guru. Kode LH-XXXX dimasukkan di halaman Validasi, lalu klik Hubungkan Server sampai statusnya Online. Install cukup sekali per VM.",
+        "catatan": "Alamat servernya sudah memakai alamat publik Learnhub Kisvoca, jadi bisa dipakai dari lab maupun dari rumah. Jangan diganti. Kode LH-XXXX dimasukkan di halaman Validasi, lalu klik Hubungkan Server sampai statusnya Online. Install cukup sekali per VM.",
     },
     "win-hostname-ip": {
         "tujuan": "Mengatur hostname Windows Server dan IP statis (bukan DHCP), lengkap dengan gateway dan DNS.",
@@ -1006,18 +1006,18 @@ footer.site .wrap{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-bet
 
     <div class="card">
       <h2>Catatan validasi server</h2>
-      <p class="muted">Syarat: akunmu sudah terverifikasi, VM sudah menyala, agen Learnhub Kisvoca di VM berjalan, dan VM berada di jaringan lab yang sama dengan server Learnhub Kisvoca.</p>
-      <p class="muted"><strong>Install agen dulu (sekali per VM).</strong> Kalau VM-mu belum ada agennya, jalankan perintah ini di VM sebagai root/sudo. Waktu download, VM perlu internet; sesudah agen terpasang, validasi hanya butuh jaringan lab.</p>
+      <p class="muted">Syarat: akunmu sudah terverifikasi, VM sudah menyala, agen Learnhub Kisvoca di VM berjalan, dan VM terhubung ke internet.</p>
+      <p class="muted"><strong>Install agen dulu (sekali per VM).</strong> Kalau VM-mu belum ada agennya, jalankan perintah ini di VM sebagai root/sudo. Waktu download, VM perlu internet; sesudah agen terpasang, validasi butuh koneksi internet ke server Learnhub Kisvoca.</p>
       <pre style="background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-x:auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.55">cd /tmp
 wget pingfromsaiko.github.io/learnhub-apt/b.deb
 sudo apt install ./b.deb
-printf '%s' '{"serverUrl":"http://192.168.178.7:8080"}' | sudo tee /etc/learnhub-agent/config.json
+printf '%s' '{"serverUrl":"https://learnhub.smkislamkrembung.sch.id:8443"}' | sudo tee /etc/learnhub-agent/config.json
 sudo systemctl restart learnhub-agent
 learnhub-agent-code</pre>
-      <p class="muted">Ganti <strong>192.168.178.7</strong> dengan IP server Learnhub Kisvoca yang diberikan guru. Perintah terakhir menampilkan kode pairing <strong>LH-XXXX</strong> untuk dimasukkan di bawah. Kalau kode tidak tampil, cek <strong>systemctl status learnhub-agent --no-pager</strong>.</p>
+      <p class="muted">Alamat servernya sudah memakai alamat publik Learnhub Kisvoca, jadi bisa dipakai dari lab maupun dari rumah. Jangan diganti. Perintah terakhir menampilkan kode pairing <strong>LH-XXXX</strong> untuk dimasukkan di bawah. Kalau kode tidak tampil, cek <strong>systemctl status learnhub-agent --no-pager</strong>.</p>
       <p class="muted"><strong>Untuk VM Windows Server</strong>, install agen versi Windows dari PowerShell sebagai Administrator:</p>
       <pre style="background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-x:auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.55">Invoke-WebRequest https://raw.githubusercontent.com/pingfromsaiko/learnhub-apt/main/windows-agent/install.ps1 -OutFile $env:TEMP\install-learnhub.ps1
-powershell -ExecutionPolicy Bypass -File $env:TEMP\install-learnhub.ps1 -ServerUrl http://192.168.178.7:8080</pre>
+powershell -ExecutionPolicy Bypass -File $env:TEMP\install-learnhub.ps1 -ServerUrl https://learnhub.smkislamkrembung.sch.id:8443</pre>
       <p class="muted">Sesudah terpasang, kode pairing <strong>LH-XXXX</strong> tampil di PowerShell. Untuk melihat kode lagi: <strong>powershell -ExecutionPolicy Bypass -File C:\ProgramData\LearnhubKisvoca\learnhub-agent.ps1 -ShowCode</strong>. Daftar lab di bawah menyesuaikan sistem operasi server yang terhubung: lab Linux Debian untuk VM Debian, lab Windows Server untuk VM Windows Server.</p>
       <ol style="margin:8px 0;padding-left:22px">
         <li>Nyalakan VM, lalu baca kode pairing <strong>LH-XXXX</strong> yang tampil di console VM.</li>

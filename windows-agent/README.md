@@ -24,11 +24,11 @@ Remote Desktop + Firewall.
    Invoke-WebRequest https://raw.githubusercontent.com/pingfromsaiko/learnhub-apt/main/windows-agent/install.ps1 -OutFile install.ps1
    ```
 
-3. Jalankan installer. Ganti `192.168.178.7` dengan IP server
+3. Jalankan installer. Alamat server memakai alamat publik Learnhub Kisvoca
    Learnhub Kisvoca yang diberikan guru:
 
    ```powershell
-   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -ServerUrl http://192.168.178.7:8080
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -ServerUrl https://learnhub.smkislamkrembung.sch.id:8443
    ```
 
 4. Installer menampilkan **kode pairing `LH-XXXX`**. Masukkan kode

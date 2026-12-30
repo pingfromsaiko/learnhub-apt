@@ -9,7 +9,7 @@
     sebagai SYSTEM, memulainya, lalu menampilkan kode pairing LH-XXXX.
 
 .EXAMPLE
-    powershell.exe -NoProfile -ExecutionPolicy Bypass -File install.ps1 -ServerUrl http://192.168.178.7:8080
+    powershell.exe -NoProfile -ExecutionPolicy Bypass -File install.ps1 -ServerUrl https://learnhub.smkislamkrembung.sch.id:8443
 
 .NOTES
     Jalankan dari PowerShell sebagai Administrator.
@@ -46,7 +46,7 @@ if (-not $principal.IsInRole([System.Security.Principal.WindowsBuiltInRole]::Adm
 $ServerUrl = $ServerUrl.Trim().TrimEnd('/')
 if ($ServerUrl -notmatch '^https?://[^/\s]+(:\d+)?$') {
     Write-Host ('ERROR: -ServerUrl tidak valid: {0}' -f $ServerUrl) -ForegroundColor Red
-    Write-Host 'Contoh yang benar: -ServerUrl http://192.168.178.7:8080'
+    Write-Host 'Contoh yang benar: -ServerUrl https://learnhub.smkislamkrembung.sch.id:8443'
     exit 1
 }
 
