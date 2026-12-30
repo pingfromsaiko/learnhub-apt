@@ -1,4 +1,4 @@
-# Catatan Validasi Server — cara pasang di web self-host
+# Learnhub Kisvoca — cara pasang catatan validasi di web self-host
 
 Perubahan ini menambahkan kartu **"Catatan validasi server"** di halaman
 **Validasi** web LearnHub self-host, tepat di atas kartu "Hubungkan server".
@@ -43,3 +43,7 @@ cd /opt/learnhub/learnhub-selfhost
 cp server/app.py.bak server/app.py
 docker compose up -d --build
 ```
+
+## Windows Server
+
+Web ini juga mendukung validasi Windows Server: 8 lab Windows Server (Cek Agen, Hostname + IP Statis, AD DS + DNS, DHCP Server, IIS, User & Grup, File Sharing, Remote Desktop + Firewall). Siswa install agen Windows dari folder `windows-agent/` di repo ini (lihat `windows-agent/README.md`), lalu pairing `LH-XXXX` dan validasi dari web seperti Linux.

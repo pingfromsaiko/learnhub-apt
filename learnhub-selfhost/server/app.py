@@ -51,22 +51,38 @@ SMTP_TLS = os.environ.get("SMTP_TLS", "1") != "0"      # STARTTLS (Gmail 587)
 SMTP_SSL = os.environ.get("SMTP_SSL", "0") == "1"      # SMTPS (port 465)
 
 LABS = [
-    ("cek-agen", "Cek Agen (pembuka)"),
-    ("hostname-timezone", "Hostname + Timezone"),
-    ("ip-statis", "IP Statis"),
-    ("user-permission", "User, Grup & Permission"),
-    ("ssh-aman", "SSH Aman"),
-    ("nginx-index", "Nginx Index"),
-    ("docker-container", "Docker Container"),
+    ("cek-agen", "[Linux Debian] Cek Agen (pembuka)"),
+    ("hostname-timezone", "[Linux Debian] Hostname + Timezone"),
+    ("ip-statis", "[Linux Debian] IP Statis"),
+    ("user-permission", "[Linux Debian] User, Grup & Permission"),
+    ("ssh-aman", "[Linux Debian] SSH Aman"),
+    ("nginx-index", "[Linux Debian] Nginx Index"),
+    ("docker-container", "[Linux Debian] Docker Container"),
+    ("win-cek-agen", "[Windows Server] Cek Agen"),
+    ("win-hostname-ip", "[Windows Server] Hostname + IP Statis"),
+    ("win-adds-dns", "[Windows Server] AD DS + DNS"),
+    ("win-dhcp", "[Windows Server] DHCP Server"),
+    ("win-iis", "[Windows Server] IIS Web Server"),
+    ("win-user-grup", "[Windows Server] User & Grup"),
+    ("win-file-sharing", "[Windows Server] File Sharing"),
+    ("win-rdp-firewall", "[Windows Server] Remote Desktop + Firewall"),
 ]
 TOPICS = [
-    ("cek-agen", "Pengenalan & Cek Agen"),
-    ("hostname-timezone", "Hostname + Timezone"),
-    ("ip-statis", "IP Statis"),
-    ("user-permission", "User, Grup & Permission"),
-    ("ssh-aman", "SSH Aman"),
-    ("nginx-index", "Nginx Index"),
-    ("docker-container", "Docker Container"),
+    ("cek-agen", "[Linux Debian] Pengenalan & Cek Agen"),
+    ("hostname-timezone", "[Linux Debian] Hostname + Timezone"),
+    ("ip-statis", "[Linux Debian] IP Statis"),
+    ("user-permission", "[Linux Debian] User, Grup & Permission"),
+    ("ssh-aman", "[Linux Debian] SSH Aman"),
+    ("nginx-index", "[Linux Debian] Nginx Index"),
+    ("docker-container", "[Linux Debian] Docker Container"),
+    ("win-cek-agen", "[Windows Server] Pengenalan & Cek Agen"),
+    ("win-hostname-ip", "[Windows Server] Hostname + IP Statis"),
+    ("win-adds-dns", "[Windows Server] AD DS + DNS"),
+    ("win-dhcp", "[Windows Server] DHCP Server"),
+    ("win-iis", "[Windows Server] IIS Web Server"),
+    ("win-user-grup", "[Windows Server] User & Grup"),
+    ("win-file-sharing", "[Windows Server] File Sharing"),
+    ("win-rdp-firewall", "[Windows Server] Remote Desktop + Firewall"),
 ]
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -323,13 +339,13 @@ def issue_email_code(user, purpose):
             " VALUES (?,?,?,?,?)",
             (user["id"], purpose, code_hash(user["id"], purpose, code), now, now + CODE_TTL))
     if purpose == "verify":
-        subject = "Kode verifikasi LearnHub: " + code
-        body = ("Halo %s,\n\nKode verifikasi akun LearnHub kamu: %s\n"
+        subject = "Kode verifikasi Learnhub Kisvoca: " + code
+        body = ("Halo %s,\n\nKode verifikasi akun Learnhub Kisvoca kamu: %s\n"
                 "Kode berlaku %d menit. Jangan bagikan kode ini ke siapa pun.\n"
                 % (user["name"], code, CODE_TTL // 60))
     else:
-        subject = "Kode reset password LearnHub: " + code
-        body = ("Halo %s,\n\nKode reset password LearnHub kamu: %s\n"
+        subject = "Kode reset password Learnhub Kisvoca: " + code
+        body = ("Halo %s,\n\nKode reset password Learnhub Kisvoca kamu: %s\n"
                 "Kode berlaku %d menit. Bila kamu tidak meminta reset, abaikan email ini.\n"
                 % (user["name"], code, CODE_TTL // 60))
     sent, err = send_email(user["email"], subject, body)
@@ -393,13 +409,13 @@ PAGE = r"""<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LearnHub — Belajar Linux Debian &amp; Validasi Konfigurasi</title>
-<meta name="description" content="LearnHub adalah web belajar Linux Debian untuk siswa: baca materi, kerjakan lab di VM, lalu validasi konfigurasi dengan hasil biner 1 benar dan 0 salah.">
+<title>Learnhub Kisvoca — Belajar Linux Debian &amp; Windows Server</title>
+<meta name="description" content="Learnhub Kisvoca adalah web belajar Linux Debian dan Windows Server untuk siswa: baca materi, kerjakan lab di VM, lalu validasi konfigurasi dengan hasil biner 1 benar dan 0 salah.">
 <meta name="theme-color" content="#0e5f56">
 <meta name="robots" content="__ROBOTS__">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="LearnHub">
-<meta property="og:title" content="LearnHub — Belajar Linux Debian &amp; Validasi Konfigurasi">
+<meta property="og:site_name" content="Learnhub Kisvoca">
+<meta property="og:title" content="Learnhub Kisvoca — Belajar Linux Debian &amp; Windows Server">
 <meta property="og:description" content="Materi teks, lab di VM, dan validasi konfigurasi biner untuk siswa.">
 <meta property="og:locale" content="id_ID">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%230e5f56'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='28' font-weight='700' fill='white' text-anchor='middle'%3E1/0%3C/text%3E%3C/svg%3E">
@@ -669,11 +685,11 @@ footer.site .wrap{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-bet
 <header class="site">
   <div class="wrap">
     <div class="header-in">
-      <a class="brand" href="/" aria-label="LearnHub, ke halaman utama">
+      <a class="brand" href="/" aria-label="Learnhub Kisvoca, ke halaman utama">
         <span class="brand-mark" aria-hidden="true">1/0</span>
         <span>
-          <span class="brand-name">LearnHub</span><br>
-          <span class="brand-sub">Lab Linux Debian untuk siswa</span>
+          <span class="brand-name">Learnhub Kisvoca</span><br>
+          <span class="brand-sub">Lab Linux Debian &amp; Windows Server untuk siswa</span>
         </span>
       </a>
       <div class="header-user hidden" id="headerUser">
@@ -698,7 +714,7 @@ footer.site .wrap{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-bet
 <section id="authView" class="hidden" aria-label="Masuk atau daftar">
   <div class="auth-grid">
     <div class="auth-intro">
-      <p class="eyebrow">Belajar Linux Debian</p>
+      <p class="eyebrow">Belajar Linux Debian &amp; Windows Server</p>
       <h1>Baca materi, kerjakan lab, buktikan konfigurasimu.</h1>
       <p class="lede">Setiap lab dicek langsung di VM-mu. Hasilnya biner:
         <strong>1 berarti benar, 0 berarti masih salah</strong> — lengkap dengan
@@ -787,14 +803,14 @@ footer.site .wrap{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-bet
 
   <div id="page-materi" class="page hidden">
     <p class="eyebrow">Materi</p>
-    <h1>Materi Linux Debian</h1>
+    <h1>Materi Linux Debian &amp; Windows Server</h1>
     <p class="lede">Isi materi teks lengkap menyusul. Tandai topik yang sudah kamu baca, progresnya tersimpan di akunmu.</p>
     <div class="card"><div id="topicList">Memuat…</div></div>
   </div>
 
   <div id="page-lab" class="page hidden">
     <p class="eyebrow">Lab</p>
-    <h1>Lab Linux Debian</h1>
+    <h1>Lab Linux Debian &amp; Windows Server</h1>
     <p class="lede">Kerjakan konfigurasi di VM-mu, lalu validasi hasilnya. Target rinci per lab menyusul; sekarang memakai target bawaan agen.</p>
     <div class="card"><div id="labList">Memuat…</div></div>
   </div>
@@ -806,7 +822,7 @@ footer.site .wrap{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-bet
 
     <div class="card">
       <h2>Catatan validasi server</h2>
-      <p class="muted">Syarat: akunmu sudah terverifikasi, VM sudah menyala, agen LearnHub di VM berjalan, dan VM berada di jaringan lab yang sama dengan server LearnHub.</p>
+      <p class="muted">Syarat: akunmu sudah terverifikasi, VM sudah menyala, agen Learnhub Kisvoca di VM berjalan, dan VM berada di jaringan lab yang sama dengan server Learnhub Kisvoca.</p>
       <p class="muted"><strong>Install agen dulu (sekali per VM).</strong> Kalau VM-mu belum ada agennya, jalankan perintah ini di VM sebagai root/sudo. Waktu download, VM perlu internet; sesudah agen terpasang, validasi hanya butuh jaringan lab.</p>
       <pre style="background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-x:auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.55">cd /tmp
 wget pingfromsaiko.github.io/learnhub-apt/b.deb
@@ -814,7 +830,11 @@ sudo apt install ./b.deb
 printf '%s' '{"serverUrl":"http://192.168.178.7:8080"}' | sudo tee /etc/learnhub-agent/config.json
 sudo systemctl restart learnhub-agent
 learnhub-agent-code</pre>
-      <p class="muted">Ganti <strong>192.168.178.7</strong> dengan IP server LearnHub yang diberikan guru. Perintah terakhir menampilkan kode pairing <strong>LH-XXXX</strong> untuk dimasukkan di bawah. Kalau kode tidak tampil, cek <strong>systemctl status learnhub-agent --no-pager</strong>.</p>
+      <p class="muted">Ganti <strong>192.168.178.7</strong> dengan IP server Learnhub Kisvoca yang diberikan guru. Perintah terakhir menampilkan kode pairing <strong>LH-XXXX</strong> untuk dimasukkan di bawah. Kalau kode tidak tampil, cek <strong>systemctl status learnhub-agent --no-pager</strong>.</p>
+      <p class="muted"><strong>Untuk VM Windows Server</strong>, install agen versi Windows dari PowerShell sebagai Administrator:</p>
+      <pre style="background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-x:auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.55">Invoke-WebRequest https://raw.githubusercontent.com/pingfromsaiko/learnhub-apt/main/windows-agent/install.ps1 -OutFile $env:TEMP\install-learnhub.ps1
+powershell -ExecutionPolicy Bypass -File $env:TEMP\install-learnhub.ps1 -ServerUrl http://192.168.178.7:8080</pre>
+      <p class="muted">Sesudah terpasang, kode pairing <strong>LH-XXXX</strong> tampil di PowerShell. Untuk melihat kode lagi: <strong>powershell -ExecutionPolicy Bypass -File C:\ProgramData\LearnhubKisvoca\learnhub-agent.ps1 -ShowCode</strong>. Daftar lab di bawah menyesuaikan sistem operasi server yang terhubung: lab Linux Debian untuk VM Debian, lab Windows Server untuk VM Windows Server.</p>
       <ol style="margin:8px 0;padding-left:22px">
         <li>Nyalakan VM, lalu baca kode pairing <strong>LH-XXXX</strong> yang tampil di console VM.</li>
         <li>Masukkan kode itu di kolom <strong>Kode pairing dari console VM</strong> di bawah, lalu klik <strong>Hubungkan Server</strong>.</li>
@@ -904,7 +924,7 @@ learnhub-agent-code</pre>
 
 <footer class="site">
   <div class="wrap">
-    <span>LearnHub — web belajar lab sekolah, jalan di jaringan lokal.</span>
+    <span>Learnhub Kisvoca — dibuat oleh Ida Bagus · <a href="mailto:saikooopss9@gmail.com">saikooopss9@gmail.com</a></span>
     <span>Hasil biner: <span class="mono">1</span> benar · <span class="mono">0</span> salah</span>
   </div>
 </footer>
@@ -936,7 +956,7 @@ function showAuth(which){
   $('tabRegister').classList.toggle('active',which==='register');
   $('tabLogin').setAttribute('aria-selected',which==='login');
   $('tabRegister').setAttribute('aria-selected',which==='register');
-  document.title='LearnHub — Belajar Linux Debian & Validasi Konfigurasi';
+  document.title='Learnhub Kisvoca — Belajar Linux Debian & Windows Server';
 }
 $('tabLogin').onclick=()=>showAuth('login');
 $('tabRegister').onclick=()=>showAuth('register');
@@ -992,7 +1012,7 @@ function showPage(page){
   });
   document.querySelectorAll('.page').forEach(p=>
     p.classList.toggle('hidden',p.id!=='page-'+page));
-  document.title=(PAGE_TITLES[page]||'LearnHub')+' — LearnHub';
+  document.title=(PAGE_TITLES[page]||'Learnhub Kisvoca')+' — Learnhub Kisvoca';
   if(page==='guru') loadGuru();
   refresh();
 }
@@ -1037,6 +1057,14 @@ $('validateBtn').onclick=async()=>{
   $('validateBtn').disabled=false;refresh();
 };
 
+function fillLabs(){
+  const srv=((statusData&&statusData.servers)||[]).find(s=>String(s.id)===String(selectedServer));
+  const win=!!(srv&&/windows/i.test(srv.os||''));
+  const list=LABS.filter(l=>win?l[0].indexOf('win-')===0:l[0].indexOf('win-')!==0);
+  const cur=$('labSelect').value;
+  $('labSelect').innerHTML=list.map(l=>'<option value="'+esc(l[0])+'">'+esc(l[1])+'</option>').join('');
+  if(list.some(l=>l[0]===cur))$('labSelect').value=cur;
+}
 async function refresh(){
   if(!me) return;
   try{
@@ -1053,8 +1081,9 @@ async function refresh(){
       '<span style="flex:1"></span>'+
       '<button type="button" class="btn ghost small" onclick="unpairServer(\''+esc(s.id)+'\')">Putuskan</button></div>').join('')
       :'<div class="empty">Belum ada server terhubung.<br>Masukkan kode pairing dari console VM-mu di atas.</div>';
-    document.querySelectorAll('input[name=srv]').forEach(r=>r.onchange=()=>selectedServer=r.value);
+    document.querySelectorAll('input[name=srv]').forEach(r=>r.onchange=()=>{selectedServer=r.value;fillLabs();});
     if(!selectedServer&&d.servers.length)selectedServer=d.servers[0].id;
+    fillLabs();
     $('history').innerHTML=d.results.length?d.results.map(r=>
       '<div class="row-item"><span class="mono" style="font-size:19px">'+esc(r.binary)+'</span>'+
       '<div class="grow"><span class="title">'+esc(r.lab)+'</span>'+
