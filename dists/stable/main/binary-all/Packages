@@ -1,0 +1,22 @@
+Package: learnhub-agent
+Architecture: all
+Version: 1.0.1
+Priority: optional
+Section: education
+Maintainer: LearnHub
+Installed-Size: 52
+Depends: python3 (>= 3.8)
+Filename: pool/main/l/learnhub-agent/learnhub-agent_1.0.1_all.deb
+Size: 9596
+MD5sum: c5b1bf136b67ee706617440cf3fe3ba3
+SHA1: d6017353c2bb06a60e41a7b877751e5d7efedcd4
+SHA256: 5b9647de37339151ce8181c10774a0373c91f155f33b14dc9ec781c6419f02a0
+SHA512: ad89f7add6ddd0b3a87d0bc594bc45f34e9b4b72da151094db0e28034750a630187ff12f1f18fb887223b1a472a9ce3510204ac6ce56714d3c4a607658db5db3
+Description: Agen validasi konfigurasi LearnHub untuk VM Debian siswa
+ Agen read-only yang jalan otomatis sebagai service systemd tiap VM nyala
+ dan menampilkan kode pairing LH-XXXX di console VM. Siswa memasukkan kode
+ itu ke web LearnHub untuk menghubungkan servernya, lalu validasi lab
+ konfigurasi (hostname, IP statis, user, SSH, nginx, Docker) menghasilkan
+ biner 1 = benar, 0 = salah. Tanpa SSH dan tanpa perintah panjang:
+ guru memasang paket ini sekali di template VM, siswa tinggal clone.
+
