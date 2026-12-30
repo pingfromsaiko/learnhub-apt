@@ -1,9 +1,4 @@
-# Learnhub Kisvoca
-learnhub.smkislamkrembung.sch.id {
+# Learnhub Kisvoca di port 8443, supaya web sekolah mandiri di port 80 dan 443
+learnhub.smkislamkrembung.sch.id:8443 {
 	reverse_proxy learnhub:8080
-}
-
-# Web sekolah (VM Proxmox terpisah, tanpa Caddy)
-smkislamkrembung.sch.id, www.smkislamkrembung.sch.id {
-	reverse_proxy 192.168.77.80:80
 }

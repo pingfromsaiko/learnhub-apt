@@ -1,9 +1,10 @@
 # Overlay publik: pakai bersama docker-compose.yml
 #   docker compose -f docker-compose.yml -f docker-compose.public.yml up -d --build
+# Learnhub dibuka di port 8443 supaya port 80 dan 443 tetap milik web sekolah.
 services:
   learnhub:
     ports: !override
-      # Hanya dari localhost/LAN lewat Caddy; port 8080 tidak dibuka ke publik.
+      # Hanya dari localhost lewat Caddy; port 8080 tidak dibuka ke publik.
       - "127.0.0.1:8080:8080"
   caddy:
     image: caddy:2
@@ -12,9 +13,8 @@ services:
     depends_on:
       - learnhub
     ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
+      - "8443:8443"
+      - "8443:8443/udp"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
