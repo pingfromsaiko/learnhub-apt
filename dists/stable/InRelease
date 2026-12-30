@@ -1,0 +1,34 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA512
+
+Architectures: all
+Codename: stable
+Components: main
+Date: Wed, 30 Dec 2026 00:43:03 +0000
+Description: Repo APT agen LearnHub untuk VM Debian siswa
+Label: LearnHub
+Origin: LearnHub
+Suite: stable
+MD5Sum:
+ 4a6c3e15da8e4447508b1ac85b72d8d2              196 Release
+ 9fe4e8772bda887891fc6b91c0a5c59e             1036 main/binary-all/Packages
+ 849bccffca97a5d3b425eccff1abcef7              695 main/binary-all/Packages.gz
+SHA1:
+ b3695340ab943f30a25c8221b8bb3fcc19659564              196 Release
+ 4e62ba8619ee02fceb81007e91219872cc7b3286             1036 main/binary-all/Packages
+ 5ff67ff3a981f6eb3e1f9897d8849ca5c81fc003              695 main/binary-all/Packages.gz
+SHA256:
+ d38d3e4d1aebbeb73be5560a3c7eeda538fd18b205890c870b14f44f54913f4d              196 Release
+ dd1833b66496e5535f5b54b86809c584c3cbe73a466ed6196d237714b8f5f7fa             1036 main/binary-all/Packages
+ b17d8ba2a65b38b0dc36bfc57e25902ccf3b41cf26c2a397f702d3b55520c707              695 main/binary-all/Packages.gz
+SHA512:
+ 99f7ac5bdff3c14a5eb8a904519ac567b9ed4484f828f8815002c9c1e572ff0ce1f48e707291169fa040b69e0125bd3164a6ada7de9fdbf6feaf98d0af3cc5b2              196 Release
+ fbb79466ac491897afc6440b1d55d1df4b6e00e42a55b88f78d66187c0ab14f5d58eb3de5b7a01c762f91e3ddcd9b0abef82dca3aa0a069a8399758c89b63cad             1036 main/binary-all/Packages
+ 7431320eabbb4ef7f759f7a2759b4951b10adbeaa48a7986a438f265993f9aea08ad70fc0dc9c0a043353efef9b5a5f41448b937c8d83d58a1943ccb0577cfba              695 main/binary-all/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iHUEARYKAB0WIQT3SzcY/TvN6I1Msrl5FtSB8kSj8gUCazRTlwAKCRB5FtSB8kSj
+8oOpAQCLSb6QUTqtrlhiHten94TNnCaXggk4XIju9JWnXROJUwD9FWpbKzEh6/yc
+UeqcqU8VRlIcYOwqp3zfeO8gmKHpHww=
+=vTgo
+-----END PGP SIGNATURE-----
