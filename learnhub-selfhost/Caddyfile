@@ -1,4 +1,9 @@
-# Ganti domain ini dengan domain Learnhub Kisvoca kamu.
+# Learnhub Kisvoca
 learnhub.smkislamkrembung.sch.id {
 	reverse_proxy learnhub:8080
+}
+
+# Web sekolah (VM Proxmox terpisah, tanpa Caddy)
+smkislamkrembung.sch.id, www.smkislamkrembung.sch.id {
+	reverse_proxy 192.168.77.80:80
 }
