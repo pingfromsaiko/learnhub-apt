@@ -84,6 +84,184 @@ TOPICS = [
     ("win-file-sharing", "[Windows Server] File Sharing"),
     ("win-rdp-firewall", "[Windows Server] Remote Desktop + Firewall"),
 ]
+# Catatan materi + contoh konfigurasi per lab/topik (id sama dengan LABS/TOPICS).
+# Contoh Linux mengikuti target bawaan agen; bila guru memberi target lain,
+# sesuaikan contohnya dengan instruksi guru.
+NOTES = {
+    "cek-agen": {
+        "tujuan": "Memasang agen Learnhub Kisvoca di VM Debian dan menghubungkannya ke akunmu, supaya konfigurasi lab bisa divalidasi otomatis dari web.",
+        "contoh": r'''cd /tmp
+wget pingfromsaiko.github.io/learnhub-apt/b.deb
+sudo apt install ./b.deb
+printf '%s' '{"serverUrl":"http://192.168.178.7:8080"}' | sudo tee /etc/learnhub-agent/config.json
+sudo systemctl restart learnhub-agent
+learnhub-agent-code''',
+        "catatan": "Ganti 192.168.178.7 dengan IP server Learnhub Kisvoca yang diberikan guru. Kode LH-XXXX dari perintah terakhir dimasukkan di halaman Validasi, lalu klik Hubungkan Server sampai statusnya Online. Install cukup sekali per VM.",
+    },
+    "hostname-timezone": {
+        "tujuan": "Mengatur nama komputer (hostname) menjadi debian-latihan dan zona waktu menjadi Asia/Jakarta, termasuk file konfigurasi permanennya.",
+        "contoh": r'''sudo hostnamectl set-hostname debian-latihan
+echo "debian-latihan" | sudo tee /etc/hostname
+echo "127.0.1.1 debian-latihan" | sudo tee -a /etc/hosts
+sudo timedatectl set-timezone Asia/Jakarta
+echo "Asia/Jakarta" | sudo tee /etc/timezone
+hostnamectl
+timedatectl''',
+        "catatan": "Pastikan entri debian-latihan di /etc/hosts hanya satu baris yang benar; bila hostname lama masih ada, ubah barisnya, jangan ditumpuk. Sebagian prompt terminal baru berubah setelah login ulang.",
+    },
+    "ip-statis": {
+        "tujuan": "Mengatur IP statis di jaringan lab 192.168.178.0/24 pada interface ens18 lewat /etc/network/interfaces. Contoh memakai 192.168.178.50, tetapi alamat host berapa pun di 192.168.178.0/24 dianggap benar oleh validasi (asal tidak bentrok dengan perangkat lain).",
+        "contoh": r'''# Cek nama interface dulu:
+ip a
+
+# Isi /etc/network/interfaces:
+auto lo
+iface lo inet loopback
+
+auto ens18
+iface ens18 inet static
+    address 192.168.178.50
+    netmask 255.255.255.0
+    gateway 192.168.178.1
+    dns-nameservers 8.8.8.8
+
+# Terapkan:
+sudo ifdown ens18 && sudo ifup ens18
+# atau: sudo systemctl restart networking
+ip a
+ping -c 3 192.168.178.1''',
+        "catatan": "Sesuaikan nama interface dengan hasil ip a (belum tentu ens18). Hati-hati: mengubah IP bisa memutus koneksi SSH/remote yang sedang dipakai; kerjakan dari console VM bila ragu, dan pastikan IP tidak bentrok dengan perangkat lain.",
+    },
+    "user-permission": {
+        "tujuan": "Membuat user belajar dengan home directory berpermission 750 dan file catatan.txt berisi persis Halo Linux.",
+        "contoh": r'''sudo useradd -m -s /bin/bash belajar
+sudo passwd belajar
+sudo chmod 750 /home/belajar
+echo "Halo Linux" | sudo tee /home/belajar/catatan.txt
+sudo chown belajar:belajar /home/belajar/catatan.txt
+ls -ld /home/belajar
+cat /home/belajar/catatan.txt''',
+        "catatan": "Isi catatan.txt harus persis Halo Linux (satu baris). Permission 750 artinya pemilik bebas, grup hanya baca+masuk, pengguna lain tidak punya akses.",
+    },
+    "ssh-aman": {
+        "tujuan": "Mengamankan SSH: pindah ke port 2222, matikan login root langsung, dan matikan login password (hanya kunci SSH).",
+        "contoh": r'''# Potongan /etc/ssh/sshd_config:
+Port 2222
+PermitRootLogin no
+PasswordAuthentication no
+
+# Uji konfigurasi, lalu restart:
+sudo sshd -t
+sudo systemctl restart ssh
+sudo ss -tlnp | grep 2222''',
+        "catatan": "PERINGATAN: sebelum PasswordAuthentication dimatikan, pastikan login dengan kunci SSH sebagai user biasa sudah berhasil dari terminal lain. Kalau belum, kamu bisa terkunci di luar VM. Jangan tutup sesi SSH yang sedang terbuka sebelum sesi baru terbukti bisa masuk.",
+    },
+    "nginx-index": {
+        "tujuan": "Memasang web server Nginx dan membuat halaman index berisi Halo dari Debian yang bisa diakses lewat port 80.",
+        "contoh": r'''sudo apt update
+sudo apt install -y nginx
+echo "Halo dari Debian" | sudo tee /var/www/html/index.html
+sudo systemctl enable --now nginx
+curl http://localhost''',
+        "catatan": "Hasil curl harus menampilkan Halo dari Debian. Bila port 80 sudah dipakai layanan lain, Nginx gagal start; cek dengan systemctl status nginx dan ss -tlnp.",
+    },
+    "docker-container": {
+        "tujuan": "Menjalankan container bernama n8n dari image n8nio/n8n dan memastikan container itu berjalan.",
+        "contoh": r'''# Install Docker + Compose (ringkas):
+sudo apt update
+sudo apt install -y docker.io docker-compose
+sudo systemctl enable --now docker
+
+# Jalankan container target:
+sudo docker run -d --name n8n -p 5678:5678 n8nio/n8n
+sudo docker ps''',
+        "catatan": "Nama container harus persis n8n dan image-nya n8nio/n8n. Unduhan image pertama bisa lama; tunggu sampai docker ps menunjukkan container n8n berstatus Up sebelum validasi.",
+    },
+    "win-cek-agen": {
+        "tujuan": "Memasang agen Learnhub Kisvoca di VM Windows Server dan menghubungkannya ke akunmu, supaya lab Windows Server bisa divalidasi otomatis dari web.",
+        "contoh": r'''# PowerShell sebagai Administrator:
+Invoke-WebRequest https://raw.githubusercontent.com/pingfromsaiko/learnhub-apt/main/windows-agent/install.ps1 -OutFile $env:TEMP\install-learnhub.ps1
+powershell -ExecutionPolicy Bypass -File $env:TEMP\install-learnhub.ps1 -ServerUrl http://192.168.178.7:8080
+
+# Melihat kode pairing lagi:
+powershell -ExecutionPolicy Bypass -File C:\ProgramData\LearnhubKisvoca\learnhub-agent.ps1 -ShowCode''',
+        "catatan": "Ganti 192.168.178.7 dengan IP server Learnhub Kisvoca yang diberikan guru. Kode LH-XXXX dimasukkan di halaman Validasi, lalu klik Hubungkan Server sampai statusnya Online. Install cukup sekali per VM.",
+    },
+    "win-hostname-ip": {
+        "tujuan": "Mengatur hostname Windows Server dan IP statis (bukan DHCP), lengkap dengan gateway dan DNS.",
+        "contoh": r'''# PowerShell sebagai Administrator:
+Rename-Computer -NewName "WIN-LATIHAN" -Force
+
+# Cek nama interface:
+Get-NetAdapter
+Get-NetIPConfiguration
+
+# Contoh IP statis (sesuaikan interface, IP, gateway):
+New-NetIPAddress -InterfaceAlias "Ethernet" -IPAddress 192.168.178.60 -PrefixLength 24 -DefaultGateway 192.168.178.1
+Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses 8.8.8.8
+Get-NetIPConfiguration''',
+        "catatan": "Hostname baru berlaku penuh setelah restart. Sesuaikan IP dengan jaringan lab dan pastikan tidak bentrok. Mengubah IP bisa memutus koneksi Remote Desktop yang sedang dipakai.",
+    },
+    "win-adds-dns": {
+        "tujuan": "Memasang role Active Directory Domain Services dan DNS, lalu mempromosikan server menjadi domain controller untuk domain contoh kisvoca.local.",
+        "contoh": r'''# PowerShell sebagai Administrator:
+Install-WindowsFeature AD-Domain-Services,DNS -IncludeManagementTools
+Install-ADDSForest -DomainName "kisvoca.local" -InstallDns
+
+# Setelah restart, cek:
+Get-ADDomain
+Get-Service NTDS,DNS''',
+        "catatan": "Atur IP statis dulu sebelum promote menjadi domain controller, dan arahkan DNS server ke IP-nya sendiri. Proses Install-ADDSForest meminta password DSRM dan akan me-restart server; simpan pekerjaanmu dulu.",
+    },
+    "win-dhcp": {
+        "tujuan": "Memasang role DHCP Server dan membuat scope IPv4 aktif yang membagikan alamat IP beserta gateway dan DNS ke client.",
+        "contoh": r'''# PowerShell sebagai Administrator:
+Install-WindowsFeature DHCP -IncludeManagementTools
+
+Add-DhcpServerv4Scope -Name "Lab Kisvoca" -StartRange 192.168.178.100 -EndRange 192.168.178.200 -SubnetMask 255.255.255.0 -State Active
+Set-DhcpServerv4OptionValue -Router 192.168.178.1 -DnsServer 192.168.178.60
+Get-DhcpServerv4Scope''',
+        "catatan": "Sesuaikan rentang IP dengan jaringan lab dan jangan tumpang tindih dengan IP statis server/perangkat lain. Di domain, DHCP Server mungkin perlu diauthorize dulu agar mau membagikan alamat.",
+    },
+    "win-iis": {
+        "tujuan": "Memasang web server IIS dan membuat halaman index berisi Halo dari Windows Server yang bisa diakses lewat port 80.",
+        "contoh": r'''# PowerShell sebagai Administrator:
+Install-WindowsFeature Web-Server -IncludeManagementTools
+Set-Content -Path C:\inetpub\wwwroot\index.html -Value "Halo dari Windows Server"
+Get-Service W3SVC
+Invoke-WebRequest http://localhost''',
+        "catatan": "Hasil Invoke-WebRequest harus sukses (StatusCode 200) dan menampilkan Halo dari Windows Server. Bila port 80 dipakai layanan lain, website IIS gagal start.",
+    },
+    "win-user-grup": {
+        "tujuan": "Membuat user dan grup, lalu memasukkan user ke grup tersebut, sebagai dasar pengelolaan akun di Windows Server.",
+        "contoh": r'''# PowerShell sebagai Administrator (server belum domain controller):
+$pw = ConvertTo-SecureString "Belajar123!" -AsPlainText -Force
+New-LocalUser -Name "belajar" -Password $pw -FullName "Siswa Belajar"
+New-LocalGroup -Name "GrupBelajar" -Description "Grup latihan"
+Add-LocalGroupMember -Group "GrupBelajar" -Member "belajar"
+Get-LocalUser
+Get-LocalGroupMember -Group "GrupBelajar"''',
+        "catatan": "Bila server sudah menjadi domain controller, user/grup lokal tidak dipakai; gunakan user dan grup domain, misalnya New-ADUser dan New-ADGroup dari modul ActiveDirectory. Ganti contoh password dengan yang sesuai kebijakan lab.",
+    },
+    "win-file-sharing": {
+        "tujuan": "Membuat folder bersama (SMB share) dengan permission yang jelas, supaya file bisa diakses dari komputer lain di jaringan lab.",
+        "contoh": r'''# PowerShell sebagai Administrator:
+New-Item -ItemType Directory -Path C:\Share\Belajar -Force
+New-SmbShare -Name "Belajar" -Path C:\Share\Belajar -ChangeAccess "Everyone"
+Get-SmbShare
+Get-SmbShareAccess -Name "Belajar"''',
+        "catatan": "Sesuaikan permission dengan instruksi guru; contoh Everyone hanya untuk latihan di lab tertutup. SMBv1 harus tetap nonaktif karena sudah usang dan tidak aman.",
+    },
+    "win-rdp-firewall": {
+        "tujuan": "Mengaktifkan Remote Desktop dan membuka aturan firewall-nya, supaya server bisa diakses jarak jauh dengan aman di jaringan lab.",
+        "contoh": r'''# PowerShell sebagai Administrator:
+Set-ItemProperty -Path "HKLM:\System\CurrentControlSet\Control\Terminal Server" -Name fDenyTSConnections -Value 0
+Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+Get-Service TermService
+Get-NetTCPConnection -LocalPort 3389 -State Listen''',
+        "catatan": "Remote Desktop juga bisa diaktifkan lewat GUI Server Manager > Local Server > Remote Desktop. Pastikan hanya user yang berhak yang boleh login RDP, dan jangan expose port 3389 ke internet.",
+    },
+}
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 _db_lock = threading.Lock()
@@ -577,6 +755,16 @@ input.pin-input{
 .row-item:first-of-type{border-top:0}
 .row-item .grow{flex:1;min-width:200px}
 .row-item .title{font-weight:600}
+.note{flex:1 1 100%}
+.note summary{cursor:pointer;color:var(--teal);font-weight:600;padding:2px 0}
+.note-body{margin-top:6px}
+.note-body p{margin:6px 0;color:var(--muted)}
+.note-code{
+  background:var(--surface-2);border:1px solid var(--line);border-radius:8px;
+  padding:12px 14px;overflow-x:auto;max-width:100%;
+  font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.55;
+}
+.note-warn{border-left:3px solid var(--teal);padding-left:10px}
 .chip{
   display:inline-flex;align-items:center;gap:7px;padding:3px 11px;border-radius:999px;
   font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--surface-2);color:var(--muted);
@@ -804,14 +992,14 @@ footer.site .wrap{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-bet
   <div id="page-materi" class="page hidden">
     <p class="eyebrow">Materi</p>
     <h1>Materi Linux Debian &amp; Windows Server</h1>
-    <p class="lede">Isi materi teks lengkap menyusul. Tandai topik yang sudah kamu baca, progresnya tersimpan di akunmu.</p>
+    <p class="lede">Buka catatan tiap topik untuk membaca tujuan dan contoh konfigurasinya, lalu tandai yang sudah kamu baca; progresnya tersimpan di akunmu. Contoh memakai target bawaan agen — sesuaikan dengan instruksi guru bila berbeda.</p>
     <div class="card"><div id="topicList">Memuat…</div></div>
   </div>
 
   <div id="page-lab" class="page hidden">
     <p class="eyebrow">Lab</p>
     <h1>Lab Linux Debian &amp; Windows Server</h1>
-    <p class="lede">Kerjakan konfigurasi di VM-mu, lalu validasi hasilnya. Target rinci per lab menyusul; sekarang memakai target bawaan agen.</p>
+    <p class="lede">Buka contoh konfigurasi tiap lab, kerjakan di VM-mu, lalu validasi hasilnya. Contoh memakai target bawaan agen — sesuaikan dengan instruksi guru bila berbeda.</p>
     <div class="card"><div id="labList">Memuat…</div></div>
   </div>
 
@@ -933,7 +1121,15 @@ powershell -ExecutionPolicy Bypass -File $env:TEMP\install-learnhub.ps1 -ServerU
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let me=null, selectedServer=null, statusData=null;
-const TOPICS=__TOPICS_JSON__, LABS=__LABS_JSON__;
+const TOPICS=__TOPICS_JSON__, LABS=__LABS_JSON__, NOTES=__NOTES_JSON__;
+function noteHtml(id){
+  const n=NOTES[id]; if(!n) return '';
+  return '<details class="note"><summary>Catatan &amp; contoh konfigurasi</summary>'+
+    '<div class="note-body"><p>'+esc(n.tujuan)+'</p>'+
+    '<pre class="note-code">'+esc(n.contoh)+'</pre>'+
+    (n.catatan?'<p class="note-warn">'+esc(n.catatan)+'</p>':'')+
+    '</div></details>';
+}
 const PAGE_TITLES={dashboard:'Dashboard',materi:'Materi',lab:'Lab',validasi:'Validasi',riwayat:'Riwayat',guru:'Dashboard Guru'};
 async function api(path,body){
   const r=await fetch(path,{method:body?'POST':'GET',
@@ -1107,11 +1303,13 @@ async function refresh(){
       const read=d.materialRead.includes(t[0]);
       return '<div class="row-item"><div class="grow"><span class="title">'+esc(t[1])+'</span></div>'+
         (read?'<span class="chip done">Sudah dibaca</span>':
-        '<button type="button" class="btn ghost small" onclick="markRead(\''+t[0]+'\')">Tandai selesai dibaca</button>')+'</div>';
+        '<button type="button" class="btn ghost small" onclick="markRead(\''+t[0]+'\')">Tandai selesai dibaca</button>')+
+        noteHtml(t[0])+'</div>';
     }).join('');
     $('labList').innerHTML=LABS.map(l=>
       '<div class="row-item"><div class="grow"><span class="title">'+esc(l[1])+'</span></div>'+
-      '<button type="button" class="btn ghost small" onclick="gotoLab(\''+l[0]+'\')">Validasi lab ini</button></div>').join('');
+      '<button type="button" class="btn ghost small" onclick="gotoLab(\''+l[0]+'\')">Validasi lab ini</button>'+
+      noteHtml(l[0])+'</div>').join('');
   }catch(err){
     if(/masuk|login|sesi/i.test(err.message)){me=null;showAuth('login');}
   }
@@ -1264,7 +1462,8 @@ class Handler(BaseHTTPRequestHandler):
             body = (PAGE.replace("__LAB_OPTIONS__", options)
                     .replace("__ROBOTS__", robots)
                     .replace("__TOPICS_JSON__", json.dumps(TOPICS))
-                    .replace("__LABS_JSON__", json.dumps(LABS))).encode()
+                    .replace("__LABS_JSON__", json.dumps(LABS))
+                    .replace("__NOTES_JSON__", json.dumps(NOTES))).encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -1627,6 +1826,21 @@ class Handler(BaseHTTPRequestHandler):
         if not result or not result.get("ok"):
             self.send_json(502, {"ok": False, "error": (result or {}).get("error", "agen gagal validasi")})
             return
+        if lab == "ip-statis" and isinstance(result.get("checks"), list):
+            # Jaringan lab 192.168.178.0/24: alamat host berapa pun di
+            # subnet ini dianggap benar, bukan hanya satu IP target.
+            for c in result["checks"]:
+                if not isinstance(c, dict):
+                    continue
+                detail = str(c.get("detail") or "")
+                hasil = detail.split("hasil di server:")[-1]
+                ips = re.findall(r"\b(?:\d{1,3}\.){3}\d{1,3}\b", hasil)
+                if c.get("id") in ("address-file", "gateway-file", "ip-aktif"):
+                    if any(ip.startswith("192.168.178.") and ip not in ("192.168.178.0", "192.168.178.255") for ip in ips):
+                        c["value"] = 1
+                elif c.get("id") == "dns-file" and ips:
+                    c["value"] = 1
+            result["binary"] = "".join("1" if c.get("value") == 1 else "0" for c in result["checks"] if isinstance(c, dict))
         binary = str(result.get("binary") or "")
         score = binary.count("1")
         owner_id = row["owner_id"] if row["owner_id"] is not None else user["id"]
