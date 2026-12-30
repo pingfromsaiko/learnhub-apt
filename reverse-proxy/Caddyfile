@@ -1,0 +1,10 @@
+# Pintu depan bersama SMK Islam Krembung
+# Learnhub Kisvoca (VM Learnhub)
+learnhub.smkislamkrembung.sch.id {
+	reverse_proxy 192.168.178.7:8080
+}
+
+# Web sekolah (VM web sekolah)
+smkislamkrembung.sch.id, www.smkislamkrembung.sch.id {
+	reverse_proxy 192.168.77.80:80
+}
