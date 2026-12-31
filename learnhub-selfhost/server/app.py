@@ -92,9 +92,9 @@ NOTES = {
         "tujuan": "Memasang agen Learnhub Kisvoca di VM Debian dan menghubungkannya ke akunmu, supaya konfigurasi lab bisa divalidasi otomatis dari web.",
         "contoh": r'''cd /tmp
 wget pingfromsaiko.github.io/learnhub-apt/b.deb
-sudo apt install ./b.deb
-printf '%s' '{"serverUrl":"https://learnhub.smkislamkrembung.sch.id:8443"}' | sudo tee /etc/learnhub-agent/config.json
-sudo systemctl restart learnhub-agent
+apt install ./b.deb
+echo '{"serverUrl":"https://learnhub.smkislamkrembung.sch.id:8443"}' > /etc/learnhub-agent/config.json
+systemctl restart learnhub-agent
 learnhub-agent-code''',
         "catatan": "Alamat servernya sudah memakai alamat publik Learnhub Kisvoca, jadi bisa dipakai dari lab maupun dari rumah. Jangan diganti. Kode LH-XXXX dari perintah terakhir dimasukkan di halaman Validasi, lalu klik Hubungkan Server sampai statusnya Online. Install cukup sekali per VM.",
     },
@@ -1159,12 +1159,12 @@ footer.site .wrap{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-bet
     <div class="card">
       <h2>Catatan validasi server</h2>
       <p class="muted">Syarat: akunmu sudah terverifikasi, VM sudah menyala, agen Learnhub Kisvoca di VM berjalan, dan VM terhubung ke internet.</p>
-      <p class="muted"><strong>Install agen dulu (sekali per VM).</strong> Kalau VM-mu belum ada agennya, jalankan perintah ini di VM sebagai root/sudo. Waktu download, VM perlu internet; sesudah agen terpasang, validasi butuh koneksi internet ke server Learnhub Kisvoca.</p>
+      <p class="muted"><strong>Install agen dulu (sekali per VM).</strong> Kalau VM-mu belum ada agennya, jalankan perintah ini di VM sebagai root. Waktu download, VM perlu internet; sesudah agen terpasang, validasi butuh koneksi internet ke server Learnhub Kisvoca.</p>
       <pre style="background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px 14px;overflow-x:auto;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;line-height:1.55">cd /tmp
 wget pingfromsaiko.github.io/learnhub-apt/b.deb
-sudo apt install ./b.deb
-printf '%s' '{"serverUrl":"https://learnhub.smkislamkrembung.sch.id:8443"}' | sudo tee /etc/learnhub-agent/config.json
-sudo systemctl restart learnhub-agent
+apt install ./b.deb
+echo '{"serverUrl":"https://learnhub.smkislamkrembung.sch.id:8443"}' > /etc/learnhub-agent/config.json
+systemctl restart learnhub-agent
 learnhub-agent-code</pre>
       <p class="muted">Alamat servernya sudah memakai alamat publik Learnhub Kisvoca, jadi bisa dipakai dari lab maupun dari rumah. Jangan diganti. Perintah terakhir menampilkan kode pairing <strong>LH-XXXX</strong> untuk dimasukkan di bawah. Kalau kode tidak tampil, cek <strong>systemctl status learnhub-agent --no-pager</strong>.</p>
       <p class="muted"><strong>Untuk VM Windows Server</strong>, install agen versi Windows dari PowerShell sebagai Administrator:</p>
