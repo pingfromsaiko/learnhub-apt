@@ -402,6 +402,238 @@ THEORY = {
     },
 }
 
+# Kurikulum Linux Debian baru: 5 materi teori lengkap + contoh lab.
+# Menggantikan topik Linux lama; Windows Server tidak berubah.
+LABS = [
+    ("basic-config", "[Linux Debian] 1. Basic Config"),
+    ("user-permission", "[Linux Debian] 2. User, Group & Permission"),
+    ("openssh", "[Linux Debian] 3. OpenSSH"),
+    ("dns-master", "[Linux Debian] 4. DNS Master"),
+    ("nginx-index", "[Linux Debian] 5. Web Service (Nginx)"),
+] + [x for x in LABS if x[0].startswith("win-")]
+TOPICS = [
+    ("basic-config", "[Linux Debian] 1. Basic Config"),
+    ("user-permission", "[Linux Debian] 2. User, Group & Permission"),
+    ("openssh", "[Linux Debian] 3. OpenSSH"),
+    ("dns-master", "[Linux Debian] 4. DNS Master"),
+    ("nginx-index", "[Linux Debian] 5. Web Service (Nginx)"),
+] + [x for x in TOPICS if x[0].startswith("win-")]
+for _lama in ("cek-agen", "hostname-timezone", "ip-statis", "ssh-aman", "docker-container"):
+    NOTES.pop(_lama, None)
+    THEORY.pop(_lama, None)
+
+THEORY["basic-config"] = {
+    "ringkasan": "Basic config adalah pengaturan dasar yang selalu dilakukan pertama kali sesudah Debian terinstall, sebelum server diberi layanan apa pun. Isinya empat hal: memberi nama hostname, mengatur zona waktu, mengenal perintah dasar untuk mengelola file dan folder, dan mengatur alamat IP jaringan. Urutan ini penting karena layanan seperti DNS dan web service bergantung pada nama dan alamat yang benar.",
+    "subbab": [
+        ("Hostname", "Hostname adalah nama identitas komputer di jaringan. Nama ini muncul di prompt terminal, di log, dan dipakai layanan lain untuk mengenali server. Di lab ini hostname diatur menjadi srv1. Hostname yang sedang aktif dibaca dari kernel, sedangkan yang permanen tersimpan di file /etc/hostname, jadi dua duanya harus sama. Nama srv1 juga sebaiknya ditulis di /etc/hosts supaya server bisa memanggil namanya sendiri tanpa bertanya ke DNS."),
+        ("Zona waktu", "Zona waktu menentukan jam lokal yang ditampilkan sistem. Server yang jamnya salah membuat log sulit ditelusuri, jadwal tugas otomatis meleset, dan sertifikat HTTPS bisa dianggap belum berlaku atau sudah kedaluwarsa. Indonesia punya tiga zona waktu: Asia/Jakarta untuk WIB, Asia/Makassar untuk WITA, dan Asia/Jayapura untuk WIT. Di lab ini dipakai Asia/Jakarta."),
+        ("File dan folder", "Di Linux semua tersusun dalam satu pohon folder yang berawal dari root, ditulis dengan tanda garis miring. Folder penting yang perlu dikenal: /etc berisi file konfigurasi, /home berisi folder pribadi user, /root adalah folder pribadi user root, /var berisi data yang berubah seperti log dan isi web, dan /tmp untuk file sementara. Perintah dasar untuk berpindah dan mengelola file ada di daftar perintah di bawah, hafalkan yang paling sering dipakai: ls, cd, pwd, mkdir, touch, nano, cat, cp, mv, dan rm."),
+        ("Alamat IP dan jaringan", "Alamat IP adalah nomor identitas perangkat di jaringan. IP dinamis diberikan otomatis oleh DHCP dan bisa berubah, sedangkan IP statis diatur manual dan tetap, dan server wajib memakai IP statis supaya layanannya selalu ditemukan di alamat yang sama. Jaringan lab kita adalah 192.168.178.0/24, artinya alamat host yang bisa dipakai adalah 192.168.178.1 sampai 192.168.178.254. Angka terakhir 0 adalah alamat jaringan dan 255 adalah broadcast, dua duanya tidak boleh dipakai perangkat. Kamu bebas menentukan angka hostnya, yang penting masih di jaringan 178 dan tidak bentrok dengan perangkat lain. Satu konfigurasi IP yang lengkap berisi address, netmask 255.255.255.0, gateway sebagai pintu keluar jaringan, dan dns-nameservers untuk menerjemahkan nama domain."),
+        ("File konfigurasi jaringan", "Di Debian, konfigurasi jaringan klasik ditulis di file /etc/network/interfaces. Kata iface menandai awal konfigurasi satu interface, misalnya ens18, lalu inet static berarti IP diatur manual. Nama interface bisa berbeda di tiap VM, cek dulu dengan perintah ip a. Sesudah file diubah, konfigurasi diterapkan dengan ifdown dan ifup, atau dengan restart layanan networking. Hati hati, mengubah IP bisa memutus koneksi yang sedang dipakai, jadi pastikan alamat barunya benar sebelum diterapkan."),
+    ],
+    "perintah": """# Melihat isi folder dan berpindah folder
+ls            # daftar isi folder
+ls -la        # daftar lengkap termasuk file tersembunyi
+cd /etc       # pindah ke folder /etc
+cd ..         # naik satu folder
+pwd           # menampilkan folder yang sedang aktif
+
+# Membuat dan mengelola file dan folder
+mkdir tes             # membuat folder bernama tes
+touch test            # membuat file kosong bernama test
+nano test             # membuka file test di editor nano
+cat test              # menampilkan isi file test
+cp test test2         # menyalin file
+mv test2 arsip        # memindah atau mengganti nama file
+rm arsip              # menghapus file
+rm -r tes             # menghapus folder beserta isinya
+
+# Informasi sistem dan jaringan
+hostname              # menampilkan hostname aktif
+timedatectl           # menampilkan jam dan zona waktu
+ip a                  # menampilkan interface dan alamat IP
+ping 192.168.178.1    # mengetes koneksi ke gateway
+systemctl status ssh  # melihat status sebuah layanan
+
+# Editor nano, tombol yang paling sering dipakai
+# Ctrl+O lalu Enter : menyimpan file
+# Ctrl+X            : keluar dari nano
+# Ctrl+W            : mencari kata di dalam file""",
+    "poin": [
+        "Hostname lab ini srv1, zona waktunya Asia/Jakarta.",
+        "Folder tes dibuat di /root/tes dan file test ada di dalamnya.",
+        "IP bebas ditentukan asal masih di jaringan 192.168.178.0/24 dan tidak bentrok.",
+        "Alamat berakhiran .0 dan .255 tidak boleh dipakai perangkat.",
+        "Cek nama interface dulu dengan ip a sebelum menulis konfigurasi jaringan.",
+    ],
+}
+
+THEORY["user-permission"] = {
+    "ringkasan": "Linux adalah sistem multiuser, banyak orang bisa memakai satu server yang sama dengan akun masing masing. Setiap user punya identitas, folder pribadi, dan batas hak yang jelas. Group dipakai untuk memberi hak yang sama ke banyak user sekaligus, dan permission mengatur siapa yang boleh membaca, menulis, dan menjalankan file atau folder.",
+    "subbab": [
+        ("User dan root", "Setiap user tercatat di file /etc/passwd dengan nomor identitas UID. User root adalah penguasa penuh sistem, UID-nya 0, dan bisa melakukan apa saja termasuk merusak sistem, jadi root hanya dipakai untuk pekerjaan administrasi. User biasa dibuat dengan perintah useradd, diberi password dengan passwd, dan folder pribadinya biasanya di /home/namauser. Di lab ini user yang dibuat bernama belajar."),
+        ("Group", "Group adalah kumpulan user yang diberi hak bersama, tercatat di file /etc/group dengan nomor GID. Setiap user punya satu group utama yang namanya sama dengan nama usernya, dan bisa ikut group tambahan lain. Contohnya group sudo berisi user yang boleh naik hak menjadi root untuk sementara. Mengatur hak lewat group jauh lebih rapi daripada mengatur satu per satu user."),
+        ("Permission", "Setiap file dan folder punya tiga kelompok hak: untuk pemilik, untuk group, dan untuk orang lain. Tiap kelompok terdiri dari hak baca (r), tulis (w), dan eksekusi (x). Untuk folder, hak eksekusi artinya boleh masuk ke folder itu. Permission juga ditulis dengan angka: baca bernilai 4, tulis 2, eksekusi 1, lalu dijumlahkan per kelompok. Jadi 750 berarti pemilik bebas (7), group bisa baca dan masuk (5), orang lain tidak bisa apa apa (0). Permission diubah dengan chmod, kepemilikan diubah dengan chown."),
+        ("Kenapa permission penting", "Permission adalah pagar keamanan paling dasar di Linux. Folder pribadi yang terbuka untuk semua orang membuat file di dalamnya bisa dibaca siapa saja, dan file konfigurasi yang bisa ditulis semua orang bisa diubah penyerang. Prinsipnya hak minimum: beri hak secukupnya saja, jangan lebih. Di lab ini folder home user belajar diatur 750 dan di dalamnya ada file catatan.txt berisi Halo Linux."),
+    ],
+    "perintah": """useradd -m -s /bin/bash belajar   # membuat user belajar + folder home
+passwd belajar                    # mengatur password user belajar
+id belajar                        # melihat UID, GID, dan group user
+chmod 750 /home/belajar           # mengatur permission folder home
+ls -la /home                      # melihat permission semua folder home
+chown belajar:belajar catatan.txt # mengubah pemilik file""",
+    "poin": [
+        "Root berkuasa penuh, pekerjaan harian memakai user biasa.",
+        "Angka permission: 4 baca, 2 tulis, 1 eksekusi, dijumlahkan per kelompok.",
+        "750 berarti pemilik bebas, group baca dan masuk, orang lain tertutup.",
+        "chmod mengubah permission, chown mengubah kepemilikan.",
+        "Beri hak secukupnya, jangan dibuka untuk semua orang.",
+    ],
+}
+
+THEORY["openssh"] = {
+    "ringkasan": "SSH atau Secure Shell adalah cara masuk dan mengelola server dari jauh lewat terminal, dengan koneksi yang terenkripsi sehingga password dan perintah tidak bisa disadap di tengah jalan. Di Debian, layanan SSH disediakan oleh paket openssh-server dan pengaturannya ditulis di file /etc/ssh/sshd_config. Hampir semua pengelolaan server di dunia nyata dilakukan lewat SSH, jadi ini keterampilan wajib.",
+    "subbab": [
+        ("Cara kerja SSH", "SSH memakai model client dan server. Server menjalankan layanan sshd yang menunggu koneksi di sebuah port, secara bawaan port 22. Client, misalnya PuTTY di Windows atau perintah ssh di Linux, menghubungi port itu, lalu login dengan user dan password atau dengan kunci. Sesudah login berhasil, client mendapat terminal di server seolah duduk langsung di depannya."),
+        ("Port SSH", "Port adalah nomor pintu layanan di sebuah alamat IP. SSH secara bawaan memakai port 22, dan port ini harus terbuka dan didengarkan oleh sshd, istilahnya listen. Di file konfigurasi, port ditulis dengan kata kunci Port. Sesudah konfigurasi diubah, layanan ssh harus direstart supaya pengaturan baru berlaku, dan hasilnya bisa dicek dengan ss -tln untuk melihat port yang sedang listen."),
+        ("PermitRootLogin", "PermitRootLogin mengatur apakah user root boleh login langsung lewat SSH. Nilai yes berarti boleh, no berarti dilarang, dan prohibit-password berarti root hanya boleh masuk memakai kunci, bukan password. Di lab ini diatur yes supaya kamu bisa langsung login sebagai root dari komputer lain dan merasakan sendiri cara kerjanya. Perlu dicatat, di server sungguhan yang menghadap internet, PermitRootLogin yes dengan password itu berbahaya karena root adalah target utama serangan tebak password, jadi di dunia nyata biasanya dimatikan atau diganti login kunci."),
+        ("Menguji konfigurasi", "Sebelum merestart layanan, file konfigurasi sebaiknya diuji dulu dengan perintah sshd -t. Kalau ada salah tulis, perintah ini menunjukkan baris yang bermasalah dan layanan lama tetap berjalan. Kebiasaan menguji dulu ini mencegah server terkunci karena konfigurasi rusak. Sesudah restart, uji dari komputer lain dengan ssh root@alamat-ip-server."),
+    ],
+    "perintah": """apt install -y openssh-server   # memasang layanan SSH
+nano /etc/ssh/sshd_config       # mengubah konfigurasi SSH
+sshd -t                         # menguji konfigurasi, diam berarti benar
+systemctl restart ssh           # menerapkan konfigurasi baru
+systemctl status ssh            # melihat status layanan SSH
+ss -tln | grep 22               # memastikan port 22 listen
+ssh root@192.168.178.50         # login dari komputer lain (contoh IP)""",
+    "poin": [
+        "SSH adalah terminal jarak jauh yang terenkripsi, port bawaannya 22.",
+        "Konfigurasi SSH ada di /etc/ssh/sshd_config.",
+        "Lab ini mengatur Port 22 dan PermitRootLogin yes.",
+        "Uji konfigurasi dengan sshd -t sebelum restart layanan.",
+        "Di server internet sungguhan, login root dengan password itu berbahaya.",
+    ],
+}
+
+THEORY["dns-master"] = {
+    "ringkasan": "DNS atau Domain Name System adalah buku teleponnya jaringan, tugasnya menerjemahkan nama yang mudah diingat manusia, seperti srv1.smki.local, menjadi alamat IP yang dimengerti komputer. Tanpa DNS, semua orang harus menghafal deretan angka IP. Di Debian, layanan DNS yang paling umum adalah BIND9.",
+    "subbab": [
+        ("Nama domain dan zone", "Nama domain tersusun bertingkat dari kanan ke kiri. Pada srv1.smki.local, bagian local adalah domain tingkat atas untuk jaringan lokal, smki adalah nama domain sekolah kita, dan srv1 adalah nama host atau servernya. Wilayah nama yang dikelola satu server DNS disebut zone, di lab ini zone-nya adalah smki.local, dan satu zone berisi semua catatan nama di bawah domain itu."),
+        ("Master dan slave", "Server DNS master adalah sumber utama data sebuah zone, file zone-nya ditulis dan diubah di server ini. Server slave menyalin data dari master secara otomatis sebagai cadangan, supaya DNS tetap menjawab kalau master mati. Di lab ini kita hanya membuat satu server, jadi cukup master saja, dan di konfigurasi ditulis type master. Di BIND9 versi baru kata primary juga diterima sebagai pengganti master."),
+        ("Record DNS", "Isi zone terdiri dari record, catatan dengan tugas masing masing. Record A menerjemahkan nama ke alamat IPv4, misalnya srv1 ke 192.168.178.50. Record NS menunjuk server DNS yang berwenang atas zone itu. Record SOA adalah kepala zone yang berisi nama server utama, email pengelola, dan nomor seri yang wajib naik setiap file zone diubah. Ada juga record CNAME untuk nama alias dan MX untuk server email."),
+        ("File konfigurasi BIND9", "BIND9 di Debian diatur dari folder /etc/bind. Zone baru didaftarkan di file named.conf.local dengan menuliskan nama zone, type master, dan lokasi file zone-nya, biasanya di /etc/bind/db.smki.local atau /var/cache/bind. Isi file zone mengikuti format yang ketat, salah satu titik saja bisa membuat zone gagal dimuat. Sesudah diubah, periksa dengan named-checkconf dan named-checkzone, lalu restart layanan bind9."),
+        ("Menguji DNS", "Pengujian dilakukan dengan perintah dig atau nslookup yang diarahkan ke server DNS kita sendiri, contohnya dig @127.0.0.1 srv1.smki.local. Tanda @127.0.0.1 artinya bertanya ke DNS di mesin ini sendiri, bukan ke DNS internet. Jawaban yang benar adalah alamat IP srv1 di jaringan 192.168.178.0/24. Kalau klien lain ingin memakai DNS ini, alamat IP server srv1 ditulis sebagai dns-nameservers di konfigurasi jaringan klien."),
+    ],
+    "perintah": """apt install -y bind9 bind9utils dnsutils  # memasang BIND9 + alat uji
+nano /etc/bind/named.conf.local           # mendaftarkan zone smki.local
+nano /etc/bind/db.smki.local              # menulis isi zone
+named-checkconf                           # memeriksa konfigurasi utama
+named-checkzone smki.local /etc/bind/db.smki.local  # memeriksa file zone
+systemctl restart bind9                   # menerapkan konfigurasi
+dig @127.0.0.1 srv1.smki.local            # menguji jawaban DNS sendiri""",
+    "poin": [
+        "DNS menerjemahkan nama domain menjadi alamat IP.",
+        "Zone lab ini smki.local, servernya srv1.smki.local, type master saja.",
+        "Record A menghubungkan nama srv1 ke IP 192.168.178.x milikmu.",
+        "Nomor seri di SOA wajib naik setiap file zone diubah.",
+        "Uji dengan dig @127.0.0.1 supaya bertanya ke DNS sendiri.",
+    ],
+}
+
+THEORY["nginx-index"] = {
+    "ringkasan": "Web service adalah layanan yang menyajikan halaman dan data lewat protokol HTTP atau HTTPS, yang dibuka orang memakai browser. Program yang melayani permintaan itu disebut web server. Di lab ini web server yang dipakai adalah Nginx, web server ringan dan cepat yang sangat banyak dipakai di dunia, baik untuk situs biasa maupun sebagai pintu depan aplikasi besar.",
+    "subbab": [
+        ("Cara kerja web server", "Browser mengirim permintaan HTTP ke alamat IP server pada port 80, atau port 443 untuk HTTPS yang terenkripsi. Web server menerima permintaan itu, mencari file yang diminta di folder root web, lalu mengirimkan isinya kembali ke browser untuk ditampilkan. Halaman pertama yang tampil saat membuka alamat server tanpa nama file disebut halaman index, biasanya bernama index.html."),
+        ("Nginx di Debian", "Nginx dipasang dari paket nginx dan berjalan sebagai layanan systemd bernama nginx. Folder root bawaannya adalah /var/www/html, dan di situlah file index.html diletakkan. Konfigurasi situs bawaan ada di /etc/nginx/sites-available/default. Sesudah file index diubah, perubahan langsung tampil tanpa restart, karena yang berubah hanya isi file, bukan konfigurasi."),
+        ("Reverse proxy", "Selain melayani file, Nginx sering dipakai sebagai reverse proxy, yaitu menerima pengunjung di depan lalu meneruskan permintaan ke aplikasi lain di belakangnya, misalnya aplikasi di port 8080 atau 8443. Cara ini dipakai Learnhub Kisvoca sendiri dengan Caddy, konsepnya sama. Keuntungannya, satu alamat bisa melayani banyak aplikasi dan sertifikat HTTPS cukup diatur di pintu depan."),
+        ("Menguji web server", "Pengujian paling cepat dari dalam server sendiri adalah curl http://127.0.0.1, yang menampilkan isi halaman index di terminal. Dari komputer lain, buka browser dan ketik alamat IP server, atau nama domainnya kalau DNS sudah jalan, misalnya http://srv1.smki.local. Kalau halaman tidak tampil, periksa tiga hal: layanan nginx aktif, port 80 listen, dan file index ada di folder yang benar."),
+    ],
+    "perintah": """apt install -y nginx                  # memasang web server Nginx
+systemctl enable --now nginx          # menjalankan + otomatis saat boot
+nano /var/www/html/index.html         # mengubah halaman utama
+curl http://127.0.0.1                 # menguji dari server sendiri
+ss -tln | grep 80                     # memastikan port 80 listen""",
+    "poin": [
+        "Web server melayani halaman lewat HTTP port 80 dan HTTPS port 443.",
+        "Folder root bawaan Nginx di Debian adalah /var/www/html.",
+        "Halaman index lab ini berisi teks Halo dari Debian.",
+        "Uji cepat memakai curl ke 127.0.0.1 dari server sendiri.",
+        "Nginx juga bisa jadi reverse proxy, pintu depan aplikasi lain.",
+    ],
+}
+
+NOTES["basic-config"] = {
+    "tujuan": "Mengatur dasar server Debian: hostname srv1, zona waktu Asia/Jakarta, folder /root/tes berisi file test, dan IP statis bebas di jaringan 192.168.178.0/24. Contoh memakai 192.168.178.50, ganti angka terakhirnya dengan pilihanmu asal tidak bentrok. Jalankan sebagai root.",
+    "contoh": r'''# 1. Hostname menjadi srv1
+hostnamectl set-hostname srv1
+echo "srv1" > /etc/hostname
+echo "127.0.1.1 srv1" >> /etc/hosts
+
+# 2. Zona waktu Asia/Jakarta
+timedatectl set-timezone Asia/Jakarta
+echo "Asia/Jakarta" > /etc/timezone
+
+# 3. Folder tes dan file test di /root
+mkdir -p /root/tes
+touch /root/tes/test
+ls -la /root/tes
+
+# 4. IP statis, cek nama interface dulu
+ip a
+nano /etc/network/interfaces''',
+    "catatan": "Isi /etc/network/interfaces untuk interface ens18 (sesuaikan nama interface dari hasil ip a):\n\nauto ens18\niface ens18 inet static\n    address 192.168.178.50\n    netmask 255.255.255.0\n    gateway 192.168.178.1\n    dns-nameservers 8.8.8.8\n\nLalu terapkan dengan: ifdown ens18 && ifup ens18. Angka 50 bebas kamu tentukan, yang penting masih di 192.168.178.0/24 dan tidak dipakai perangkat lain. Mengubah IP bisa memutus koneksi yang sedang dipakai.",
+}
+
+NOTES["openssh"] = {
+    "tujuan": "Memasang OpenSSH server, membuka port 22, dan mengatur PermitRootLogin yes supaya root bisa login lewat SSH. Jalankan sebagai root.",
+    "contoh": r'''apt update
+apt install -y openssh-server
+
+nano /etc/ssh/sshd_config
+# Pastikan dua baris ini ada dan tidak diawali tanda pagar:
+# Port 22
+# PermitRootLogin yes
+
+sshd -t
+systemctl restart ssh
+systemctl status ssh --no-pager
+ss -tln | grep 22''',
+    "catatan": "Perintah sshd -t yang tidak menampilkan apa apa berarti konfigurasi benar. Sesudah restart, uji dari komputer lain: ssh root@192.168.178.50, sesuaikan dengan IP servermu dari lab Basic Config. Ingat, PermitRootLogin yes hanya untuk lab jaringan lokal, jangan dipakai di server yang menghadap internet.",
+}
+
+NOTES["dns-master"] = {
+    "tujuan": "Membuat DNS master BIND9 untuk zone smki.local dengan satu server srv1.smki.local yang menunjuk ke IP servermu di 192.168.178.0/24. Contoh memakai 192.168.178.50, sesuaikan dengan IP dari lab Basic Config. Jalankan sebagai root.",
+    "contoh": r'''apt update
+apt install -y bind9 bind9utils dnsutils
+
+# Daftarkan zone di /etc/bind/named.conf.local
+cat >> /etc/bind/named.conf.local <<'EOF'
+zone "smki.local" {
+    type master;
+    file "/etc/bind/db.smki.local";
+};
+EOF
+
+# Tulis isi zone, sesuaikan IP srv1 dengan IP servermu
+cat > /etc/bind/db.smki.local <<'EOF'
+$TTL 604800
+@   IN  SOA srv1.smki.local. root.smki.local. (
+            2026123101 ; Serial
+            604800     ; Refresh
+            86400      ; Retry
+            2419200    ; Expire
+            604800 )   ; Negative Cache TTL
+@   IN  NS  srv1.smki.local.
+srv1 IN A   192.168.178.50
+EOF
+
+named-checkconf
+named-checkzone smki.local /etc/bind/db.smki.local
+systemctl restart bind9
+dig @127.0.0.1 srv1.smki.local''',
+    "catatan": "Titik di akhir nama seperti srv1.smki.local. itu wajib, artinya nama lengkap. Setiap mengubah file zone, naikkan nomor Serial. Hasil dig yang benar menampilkan alamat 192.168.178.x milikmu di bagian ANSWER.",
+}
+
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 _db_lock = threading.Lock()
@@ -1273,6 +1505,8 @@ const TOPICS=__TOPICS_JSON__, LABS=__LABS_JSON__, NOTES=__NOTES_JSON__, THEORY=_
 function theoryBody(id){
   const n=THEORY[id]; if(!n) return '';
   return '<p>'+esc(n.ringkasan)+'</p>'+
+    (n.subbab?n.subbab.map(s=>'<h2>'+esc(s[0])+'</h2><p>'+esc(s[1])+'</p>').join(''):'')+
+    (n.perintah?'<h2>Daftar perintah</h2><pre class="note-code">'+esc(n.perintah)+'</pre>':'')+
     '<h2>Poin penting</h2>'+
     '<ul class="theory-points">'+n.poin.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';
 }
