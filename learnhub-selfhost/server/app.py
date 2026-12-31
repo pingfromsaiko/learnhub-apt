@@ -581,7 +581,7 @@ ls -la /root/tes
 # 4. IP statis, cek nama interface dulu
 ip a
 nano /etc/network/interfaces''',
-    "catatan": "Isi /etc/network/interfaces untuk interface ens18 (sesuaikan nama interface dari hasil ip a):\n\nauto ens18\niface ens18 inet static\n    address 192.168.178.50\n    netmask 255.255.255.0\n    gateway 192.168.178.1\n    dns-nameservers 8.8.8.8\n\nLalu terapkan dengan: ifdown ens18 && ifup ens18. Angka 50 bebas kamu tentukan, yang penting masih di 192.168.178.0/24 dan tidak dipakai perangkat lain. Mengubah IP bisa memutus koneksi yang sedang dipakai.",
+    "catatan": "Nama interface ens18 sesuaikan dengan hasil ip a di VM-mu. Angka 50 pada alamat IP bebas kamu tentukan, yang penting masih di 192.168.178.0/24 dan tidak dipakai perangkat lain. Mengubah IP bisa memutus koneksi yang sedang dipakai, jadi periksa lagi sebelum Langkah 7.",
 }
 
 NOTES["openssh"] = {
@@ -633,6 +633,144 @@ systemctl restart bind9
 dig @127.0.0.1 srv1.smki.local''',
     "catatan": "Titik di akhir nama seperti srv1.smki.local. itu wajib, artinya nama lengkap. Setiap mengubah file zone, naikkan nomor Serial. Hasil dig yang benar menampilkan alamat 192.168.178.x milikmu di bagian ANSWER.",
 }
+
+# Lab dipecah per langkah: 1 kotak 1 konfigurasi, jelas mana perintah
+# dan mana isi file. Berlaku untuk semua lab Linux Debian dan Windows Server.
+LANGKAH = {
+    "basic-config": [
+        ("Langkah 1: Ubah hostname menjadi srv1", "perintah",
+         "hostnamectl set-hostname srv1\necho \"srv1\" > /etc/hostname\necho \"127.0.1.1 srv1\" >> /etc/hosts\nhostname"),
+        ("Langkah 2: Atur zona waktu Asia/Jakarta", "perintah",
+         "timedatectl set-timezone Asia/Jakarta\necho \"Asia/Jakarta\" > /etc/timezone\ntimedatectl"),
+        ("Langkah 3: Buat folder tes dan file test", "perintah",
+         "mkdir -p /root/tes\ntouch /root/tes/test\nls -la /root/tes"),
+        ("Langkah 4: Cek nama interface jaringan", "perintah",
+         "ip a"),
+        ("Langkah 5: Buka file konfigurasi jaringan", "perintah",
+         "nano /etc/network/interfaces"),
+        ("Langkah 6: Isi file /etc/network/interfaces", "isi file",
+         "auto ens18\niface ens18 inet static\n    address 192.168.178.50\n    netmask 255.255.255.0\n    gateway 192.168.178.1\n    dns-nameservers 8.8.8.8"),
+        ("Langkah 7: Terapkan dan cek IP baru", "perintah",
+         "ifdown ens18 && ifup ens18\nip a\nping -c 3 192.168.178.1"),
+    ],
+    "user-permission": [
+        ("Langkah 1: Buat user belajar", "perintah",
+         "useradd -m -s /bin/bash belajar\npasswd belajar\nid belajar"),
+        ("Langkah 2: Atur permission folder home 750", "perintah",
+         "chmod 750 /home/belajar\nls -ld /home/belajar"),
+        ("Langkah 3: Buat file catatan.txt berisi Halo Linux", "perintah",
+         "echo \"Halo Linux\" > /home/belajar/catatan.txt\nchown belajar:belajar /home/belajar/catatan.txt\ncat /home/belajar/catatan.txt"),
+    ],
+    "openssh": [
+        ("Langkah 1: Install OpenSSH server", "perintah",
+         "apt update\napt install -y openssh-server"),
+        ("Langkah 2: Buka file konfigurasi SSH", "perintah",
+         "nano /etc/ssh/sshd_config"),
+        ("Langkah 3: Isi yang diubah di /etc/ssh/sshd_config", "isi file",
+         "Port 22\nPermitRootLogin yes"),
+        ("Langkah 4: Uji konfigurasi dan restart layanan", "perintah",
+         "sshd -t\nsystemctl restart ssh\nsystemctl status ssh --no-pager"),
+        ("Langkah 5: Cek port 22 terbuka", "perintah",
+         "ss -tln | grep 22"),
+    ],
+    "dns-master": [
+        ("Langkah 1: Install BIND9", "perintah",
+         "apt update\napt install -y bind9 bind9utils dnsutils"),
+        ("Langkah 2: Buka file konfigurasi zone", "perintah",
+         "nano /etc/bind/named.conf.local"),
+        ("Langkah 3: Isi yang ditambahkan di /etc/bind/named.conf.local", "isi file",
+         "zone \"smki.local\" {\n    type master;\n    file \"/etc/bind/db.smki.local\";\n};"),
+        ("Langkah 4: Buat file zone", "perintah",
+         "nano /etc/bind/db.smki.local"),
+        ("Langkah 5: Isi file /etc/bind/db.smki.local", "isi file",
+         "$TTL 604800\n@   IN  SOA srv1.smki.local. root.smki.local. (\n            2026123101 ; Serial\n            604800     ; Refresh\n            86400      ; Retry\n            2419200    ; Expire\n            604800 )   ; Negative Cache TTL\n@   IN  NS  srv1.smki.local.\nsrv1 IN A   192.168.178.50"),
+        ("Langkah 6: Periksa konfigurasi dan restart BIND9", "perintah",
+         "named-checkconf\nnamed-checkzone smki.local /etc/bind/db.smki.local\nsystemctl restart bind9\nsystemctl status bind9 --no-pager"),
+        ("Langkah 7: Uji jawaban DNS", "perintah",
+         "dig @127.0.0.1 srv1.smki.local"),
+    ],
+    "nginx-index": [
+        ("Langkah 1: Install Nginx", "perintah",
+         "apt update\napt install -y nginx"),
+        ("Langkah 2: Buat halaman index berisi Halo dari Debian", "perintah",
+         "echo \"Halo dari Debian\" > /var/www/html/index.html\ncat /var/www/html/index.html"),
+        ("Langkah 3: Jalankan Nginx dan cek port 80", "perintah",
+         "systemctl enable --now nginx\nsystemctl status nginx --no-pager\nss -tln | grep 80"),
+        ("Langkah 4: Uji halaman web dari server sendiri", "perintah",
+         "curl http://127.0.0.1"),
+    ],
+    "win-cek-agen": [
+        ("Langkah 1: Download dan install agen (PowerShell Administrator)", "perintah",
+         "Invoke-WebRequest https://raw.githubusercontent.com/pingfromsaiko/learnhub-apt/main/windows-agent/install.ps1 -OutFile $env:TEMP\\install-learnhub.ps1\npowershell -ExecutionPolicy Bypass -File $env:TEMP\\install-learnhub.ps1 -ServerUrl https://learnhub.smkislamkrembung.sch.id:8443"),
+        ("Langkah 2: Melihat kode pairing lagi", "perintah",
+         "powershell -ExecutionPolicy Bypass -File C:\\ProgramData\\LearnhubKisvoca\\learnhub-agent.ps1 -ShowCode"),
+    ],
+    "win-hostname-ip": [
+        ("Langkah 1: Ubah hostname (PowerShell Administrator)", "perintah",
+         "Rename-Computer -NewName \"WIN-LATIHAN\" -Force"),
+        ("Langkah 2: Cek nama interface", "perintah",
+         "Get-NetAdapter\nGet-NetIPConfiguration"),
+        ("Langkah 3: Atur IP statis, gateway, dan DNS", "perintah",
+         "New-NetIPAddress -InterfaceAlias \"Ethernet\" -IPAddress 192.168.178.60 -PrefixLength 24 -DefaultGateway 192.168.178.1\nSet-DnsClientServerAddress -InterfaceAlias \"Ethernet\" -ServerAddresses 8.8.8.8"),
+        ("Langkah 4: Cek hasil konfigurasi IP", "perintah",
+         "Get-NetIPConfiguration"),
+    ],
+    "win-adds-dns": [
+        ("Langkah 1: Install role AD DS dan DNS (PowerShell Administrator)", "perintah",
+         "Install-WindowsFeature AD-Domain-Services,DNS -IncludeManagementTools"),
+        ("Langkah 2: Promosikan menjadi domain controller", "perintah",
+         "Install-ADDSForest -DomainName \"kisvoca.local\" -InstallDns"),
+        ("Langkah 3: Cek domain dan layanan sesudah restart", "perintah",
+         "Get-ADDomain\nGet-Service NTDS,DNS"),
+    ],
+    "win-dhcp": [
+        ("Langkah 1: Install role DHCP Server (PowerShell Administrator)", "perintah",
+         "Install-WindowsFeature DHCP -IncludeManagementTools"),
+        ("Langkah 2: Buat scope IPv4 aktif", "perintah",
+         "Add-DhcpServerv4Scope -Name \"Lab Kisvoca\" -StartRange 192.168.178.100 -EndRange 192.168.178.200 -SubnetMask 255.255.255.0 -State Active"),
+        ("Langkah 3: Atur gateway dan DNS yang dibagikan", "perintah",
+         "Set-DhcpServerv4OptionValue -Router 192.168.178.1 -DnsServer 192.168.178.60"),
+        ("Langkah 4: Cek scope DHCP", "perintah",
+         "Get-DhcpServerv4Scope"),
+    ],
+    "win-iis": [
+        ("Langkah 1: Install web server IIS (PowerShell Administrator)", "perintah",
+         "Install-WindowsFeature Web-Server -IncludeManagementTools"),
+        ("Langkah 2: Buat halaman index", "perintah",
+         "Set-Content -Path C:\\inetpub\\wwwroot\\index.html -Value \"Halo dari Windows Server\""),
+        ("Langkah 3: Cek layanan dan uji halaman web", "perintah",
+         "Get-Service W3SVC\nInvoke-WebRequest http://localhost"),
+    ],
+    "win-user-grup": [
+        ("Langkah 1: Buat user belajar (PowerShell Administrator)", "perintah",
+         "$pw = ConvertTo-SecureString \"Belajar123!\" -AsPlainText -Force\nNew-LocalUser -Name \"belajar\" -Password $pw -FullName \"Siswa Belajar\""),
+        ("Langkah 2: Buat grup dan masukkan user ke grup", "perintah",
+         "New-LocalGroup -Name \"GrupBelajar\" -Description \"Grup latihan\"\nAdd-LocalGroupMember -Group \"GrupBelajar\" -Member \"belajar\""),
+        ("Langkah 3: Cek user dan anggota grup", "perintah",
+         "Get-LocalUser\nGet-LocalGroupMember -Group \"GrupBelajar\""),
+    ],
+    "win-file-sharing": [
+        ("Langkah 1: Buat folder yang akan dibagikan (PowerShell Administrator)", "perintah",
+         "New-Item -ItemType Directory -Path C:\\Share\\Belajar -Force"),
+        ("Langkah 2: Bagikan folder sebagai SMB share", "perintah",
+         "New-SmbShare -Name \"Belajar\" -Path C:\\Share\\Belajar -ChangeAccess \"Everyone\""),
+        ("Langkah 3: Cek share dan permissionnya", "perintah",
+         "Get-SmbShare\nGet-SmbShareAccess -Name \"Belajar\""),
+    ],
+    "win-rdp-firewall": [
+        ("Langkah 1: Aktifkan Remote Desktop (PowerShell Administrator)", "perintah",
+         "Set-ItemProperty -Path \"HKLM:\\System\\CurrentControlSet\\Control\\Terminal Server\" -Name fDenyTSConnections -Value 0"),
+        ("Langkah 2: Buka aturan firewall Remote Desktop", "perintah",
+         "Enable-NetFirewallRule -DisplayGroup \"Remote Desktop\""),
+        ("Langkah 3: Cek layanan dan port 3389", "perintah",
+         "Get-Service TermService\nGet-NetTCPConnection -LocalPort 3389 -State Listen"),
+    ],
+}
+for _id, _langkah in LANGKAH.items():
+    if _id in NOTES:
+        NOTES[_id]["langkah"] = [
+            {"judul": j, "jenis": s, "isi": i} for (j, s, i) in _langkah
+        ]
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
@@ -1535,10 +1673,12 @@ function theoryBody(id){
 }
 function noteBody(id){
   const n=NOTES[id]; if(!n) return '';
-  return '<p>'+esc(n.tujuan)+'</p>'+
-    '<h2>Contoh konfigurasi</h2>'+
-    '<pre class="note-code">'+esc(n.contoh)+'</pre>'+
-    (n.catatan?'<p class="note-warn">'+esc(n.catatan)+'</p>':'');
+  const langkah=n.langkah?n.langkah.map(s=>
+    '<h2>'+esc(s.judul)+' <span class="chip">'+esc(s.jenis)+'</span></h2>'+
+    '<pre class="note-code">'+esc(s.isi)+'</pre>').join('')
+    :'<h2>Contoh konfigurasi</h2><pre class="note-code">'+esc(n.contoh)+'</pre>';
+  return '<p>'+esc(n.tujuan)+'</p>'+langkah+
+    (n.catatan?'<h2>Catatan penting</h2><p class="note-warn">'+esc(n.catatan)+'</p>':'');
 }
 window.openMateri=id=>{
   const topic=TOPICS.find(x=>x[0]===id); if(!topic) return;
