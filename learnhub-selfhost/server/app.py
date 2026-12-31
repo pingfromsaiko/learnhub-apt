@@ -766,7 +766,17 @@ def check_password(password, stored):
 
 
 def bootstrap_admin():
+    # LEARNHUB_ADMIN_EMAILS boleh berisi beberapa email dipisah koma.
+    emails = [e.strip().lower() for e in
+              os.environ.get("LEARNHUB_ADMIN_EMAILS", "").split(",") if e.strip()]
     email = os.environ.get("LEARNHUB_ADMIN_EMAIL", "").strip().lower()
+    if email and email not in emails:
+        emails.insert(0, email)
+    for email in emails:
+        _bootstrap_one_admin(email)
+
+
+def _bootstrap_one_admin(email):
     password = os.environ.get("LEARNHUB_ADMIN_PASSWORD", "")
     name = os.environ.get("LEARNHUB_ADMIN_NAME", "Guru").strip() or "Guru"
     if not email or not password:
@@ -1485,6 +1495,19 @@ powershell -ExecutionPolicy Bypass -File $env:TEMP\install-learnhub.ps1 -ServerU
       </div>
       <div id="legacyBox"></div>
     </div>
+    <div class="card">
+      <h2>Akun guru</h2>
+      <p class="muted">Guru bisa melihat dashboard ini dan mengelola akun siswa. Untuk menambah guru, minta orangnya daftar dulu di web seperti siswa, lalu masukkan emailnya di sini.</p>
+      <div id="teacherList">Memuat…</div>
+      <div class="guru-tools" style="margin-top:12px">
+        <div>
+          <label class="field" for="promoteEmail" style="margin-top:0">Email akun yang akan dijadikan guru</label>
+          <input id="promoteEmail" type="email" placeholder="nama@email.com">
+        </div>
+        <button class="btn" id="promoteBtn" type="button">Jadikan guru</button>
+      </div>
+      <div class="msg" id="promoteMsg" role="status" aria-live="polite"></div>
+    </div>
   </div>
 
 </section>
@@ -1754,6 +1777,7 @@ async function loadGuru(){
        (s.disabled?'<button type="button" class="btn small" onclick="guruAction('+s.id+',\'enable\')">Nyalakan</button>'
                   :'<button type="button" class="btn ghost small" onclick="guruAction('+s.id+',\'disable\')">Nonaktifkan</button>')+
        '<button type="button" class="btn ghost small" onclick="guruAction('+s.id+',\'reset-verification\')">Reset verifikasi</button>'+
+       '<button type="button" class="btn ghost small" onclick="if(confirm(\'Jadikan '+esc(s.name)+' guru?\'))guruAction('+s.id+',\'promote\')">Jadikan guru</button>'+
       '</span></td></tr>').join('')||'<tr><td colspan="9">Belum ada siswa yang terdaftar.</td></tr>';
     $('legacyBox').innerHTML=d.legacyServers.length?
       '<h3>Server lama (tahap 1, belum terikat akun)</h3>'+d.legacyServers.map(s=>
@@ -1762,6 +1786,11 @@ async function loadGuru(){
       '<span class="chip'+(s.online?' on':'')+'">'+(s.online?'Online':'Offline')+'</span>'+
       '<small>atas nama '+esc(s.studentName||'-')+'</small><span style="flex:1"></span>'+
       '<button type="button" class="btn ghost small" onclick="unpairServer(\''+esc(s.id)+'\');setTimeout(loadGuru,500)">Putuskan</button></div>').join(''):'';
+    $('teacherList').innerHTML=(d.teachers||[]).map(g=>
+      '<div class="row-item"><div class="grow"><span class="title">'+esc(g.name)+'</span>'+
+      '<span class="sub">'+esc(g.email)+'</span></div><span class="chip done">Guru</span>'+
+      (me&&g.id!==me.id?'<button type="button" class="btn ghost small" onclick="if(confirm(\'Turunkan '+esc(g.name)+' jadi siswa?\'))guruAction('+g.id+',\'demote\')">Turunkan jadi siswa</button>':'')+
+      '</div>').join('')||'<p class="muted">Belum ada akun guru.</p>';
     $('guruMsg').textContent=d.students.length+' siswa terdaftar.';$('guruMsg').className='msg';
   }catch(err){setMsg('guruMsg',err.message);}
 }
@@ -1770,6 +1799,16 @@ window.guruAction=async(id,action)=>{
   catch(err){setMsg('guruMsg',err.message);}
 };
 $('guruRefresh').onclick=loadGuru;
+$('promoteBtn').onclick=async()=>{
+  const email=$('promoteEmail').value.trim();
+  if(!email){setMsg('promoteMsg','Isi emailnya dulu.');return;}
+  try{
+    await api('/api/teacher/action',{email,action:'promote'});
+    $('promoteEmail').value='';
+    setMsg('promoteMsg',email+' sekarang akun guru. Minta dia keluar lalu masuk lagi supaya menu Gurunya muncul.',true);
+    loadGuru();
+  }catch(err){setMsg('promoteMsg',err.message);}
+};
 let guruTimer=null;
 $('guruQ').oninput=()=>{clearTimeout(guruTimer);guruTimer=setTimeout(loadGuru,250);};
 $('guruLab').onchange=loadGuru;
@@ -2327,8 +2366,12 @@ class Handler(BaseHTTPRequestHandler):
             legacy = conn.execute(
                 "SELECT * FROM servers WHERE owner_id IS NULL AND revoked_at IS NULL"
                 " ORDER BY paired_at DESC").fetchall()
+            teachers = conn.execute(
+                "SELECT id,name,email FROM users WHERE role='guru' ORDER BY name").fetchall()
         self.send_json(200, {
             "ok": True, "students": out,
+            "teachers": [{"id": g["id"], "name": g["name"], "email": g["email"]}
+                         for g in teachers],
             "legacyServers": [{
                 "id": s["id"], "hostname": s["hostname"], "os": s["os"],
                 "studentName": s["student_name"],
@@ -2340,18 +2383,51 @@ class Handler(BaseHTTPRequestHandler):
         user = self.require_user(role="guru")
         if not user:
             return
+        action = str(payload.get("action") or "")
+        email = str(payload.get("email") or "").strip().lower()
         try:
             target_id = int(payload.get("userId"))
         except Exception:
-            self.send_json(400, {"ok": False, "error": "userId tidak valid"})
+            target_id = None
+        if target_id is None and not email:
+            self.send_json(400, {"ok": False, "error": "userId atau email wajib diisi"})
             return
-        action = str(payload.get("action") or "")
         now = time.time()
         with _db_lock, db() as conn:
-            target = conn.execute(
-                "SELECT * FROM users WHERE id=? AND role='siswa'",
-                (target_id,)).fetchone()
+            if email:
+                target = conn.execute(
+                    "SELECT * FROM users WHERE email=?", (email,)).fetchone()
+            else:
+                target = conn.execute(
+                    "SELECT * FROM users WHERE id=?", (target_id,)).fetchone()
             if not target:
+                self.send_json(404, {"ok": False, "error":
+                    "akun dengan email itu belum terdaftar, minta daftar dulu di web lalu coba lagi"})
+                return
+            target_id = target["id"]
+            if action == "promote":
+                if target["role"] == "guru":
+                    self.send_json(400, {"ok": False, "error": "akun itu sudah guru"})
+                    return
+                conn.execute(
+                    "UPDATE users SET role='guru', verified_at=COALESCE(verified_at,?),"
+                    " disabled_at=NULL WHERE id=?", (now, target_id))
+                audit(user["id"], "guru-promote", target["email"], target["name"])
+                self.send_json(200, {"ok": True})
+                return
+            if action == "demote":
+                if target["id"] == user["id"]:
+                    self.send_json(400, {"ok": False, "error": "tidak bisa menurunkan akun sendiri"})
+                    return
+                if target["role"] != "guru":
+                    self.send_json(400, {"ok": False, "error": "akun itu bukan guru"})
+                    return
+                conn.execute("UPDATE users SET role='siswa' WHERE id=?", (target_id,))
+                conn.execute("DELETE FROM sessions WHERE user_id=?", (target_id,))
+                audit(user["id"], "guru-demote", target["email"], target["name"])
+                self.send_json(200, {"ok": True})
+                return
+            if target["role"] != "siswa":
                 self.send_json(404, {"ok": False, "error": "siswa tidak ditemukan"})
                 return
             if action == "activate":
