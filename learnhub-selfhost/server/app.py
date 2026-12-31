@@ -774,7 +774,7 @@ for _id, _langkah in LANGKAH.items():
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
-_db_lock = threading.Lock()
+_db_lock = threading.RLock()  # RLock: audit() dipanggil dari dalam blok _db_lock
 _cond = threading.Condition()
 _commands = {}
 _waiters = {}
