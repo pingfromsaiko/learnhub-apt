@@ -1,0 +1,16 @@
+# Overlay backup database Learnhub Kisvoca.
+# Jalankan sekali:  docker compose -f docker-compose.yml -f docker-compose.public.yml -f docker-compose.backup.yml run --rm backup
+# Hasilnya di folder ./backups di VM Learnhub.
+services:
+  backup:
+    image: learnhub-selfhost:0.2.0
+    container_name: learnhub-backup
+    entrypoint: ["python3", "/backup/backup.py"]
+    environment:
+      DB_PATH: /data/learnhub.db
+      BACKUP_DIR: /backups
+      BACKUP_RETENSI_HARI: "14"
+    volumes:
+      - learnhub-data:/data:ro
+      - ./backups:/backups
+      - ./backup:/backup:ro
