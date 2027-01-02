@@ -41,6 +41,8 @@ CODE_TTL = int(os.environ.get("EMAIL_CODE_TTL_MINUTES", "15")) * 60
 CODE_MAX_ATTEMPTS = 5
 CODE_RESEND_COOLDOWN = 60
 DEV_SHOW_CODE = os.environ.get("LEARNHUB_DEV_SHOW_CODE", "") == "1"
+# ID publisher AdSense, contoh ca-pub-1234567890123456. Kosong = iklan mati.
+ADSENSE_CLIENT = os.environ.get("LEARNHUB_ADSENSE_CLIENT", "").strip()
 
 SMTP_HOST = os.environ.get("SMTP_HOST", "smtp.gmail.com").strip()
 SMTP_PORT = int(os.environ.get("SMTP_PORT", "587") or "587")
@@ -772,6 +774,83 @@ for _id, _langkah in LANGKAH.items():
             {"judul": j, "jenis": s, "isi": i} for (j, s, i) in _langkah
         ]
 
+
+def adsense_script():
+    if not re.fullmatch(r"ca-pub-\d+", ADSENSE_CLIENT or ""):
+        return ""
+    return ('<script async src="https://pagead2.googlesyndication.com'
+            '/pagead/js/adsbygoogle.js?client=' + ADSENSE_CLIENT +
+            '" crossorigin="anonymous"></script>')
+
+
+def halaman_publik(judul, isi):
+    return ("<!DOCTYPE html><html lang=\"id\"><head><meta charset=\"utf-8\">"
+            "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
+            "<title>" + judul + " | Learnhub Kisvoca</title>"
+            "<meta name=\"robots\" content=\"index, follow\">"
+            + adsense_script() +
+            "<style>body{font-family:system-ui,sans-serif;max-width:760px;"
+            "margin:0 auto;padding:24px 18px 48px;line-height:1.65;color:#1c2430}"
+            "a{color:#0b6e4f}h1{line-height:1.25}</style></head><body>"
+            "<p><a href=\"/\">Learnhub Kisvoca</a></p><h1>" + judul + "</h1>"
+            + isi +
+            "<hr><p><a href=\"/materi-publik\">Materi</a> · "
+            "<a href=\"/tentang\">Tentang</a> · "
+            "<a href=\"/privasi\">Privasi</a> · "
+            "<a href=\"/kontak\">Kontak</a></p>"
+            "</body></html>")
+
+
+def isi_halaman_publik(path):
+    if path == "/tentang":
+        return halaman_publik("Tentang Learnhub Kisvoca",
+            "<p>Learnhub Kisvoca adalah web belajar dan validasi lab untuk "
+            "siswa SMK Islam Krembung. Siswa mempelajari materi Linux Debian "
+            "dan Windows Server, mengerjakan praktik di mesin virtual mereka, "
+            "lalu hasilnya diperiksa otomatis oleh agen Learnhub dengan hasil "
+            "biner, 1 berarti benar dan 0 berarti salah.</p>"
+            "<p>Materi Linux Debian meliputi Basic Config, User Group dan "
+            "Permission, OpenSSH, DNS Master, dan Web Service dengan Nginx. "
+            "Materi Windows Server meliputi agen, hostname dan IP statis, "
+            "AD DS dan DNS, DHCP, IIS, user dan grup, file sharing, serta "
+            "Remote Desktop dan firewall.</p>"
+            "<p>Learnhub Kisvoca dibuat oleh Ida Bagus untuk membantu guru "
+            "memeriksa hasil praktik siswa dengan cepat dan adil.</p>")
+    if path == "/kontak":
+        return halaman_publik("Kontak",
+            "<p>Pertanyaan tentang Learnhub Kisvoca bisa dikirim ke "
+            "<a href=\"mailto:saikooopss9@gmail.com\">saikooopss9@gmail.com</a>.</p>"
+            "<p>Siswa yang kesulitan masuk atau memvalidasi lab sebaiknya "
+            "menghubungi guru pengampu di sekolah terlebih dahulu.</p>")
+    if path == "/privasi":
+        return halaman_publik("Kebijakan Privasi",
+            "<p>Learnhub Kisvoca menyimpan nama, kelas, alamat email, dan "
+            "hasil validasi lab siswa untuk keperluan pembelajaran di "
+            "SMK Islam Krembung. Data itu hanya bisa dilihat oleh siswa "
+            "yang bersangkutan dan guru pengampu.</p>"
+            "<p>Password disimpan dalam bentuk hash, bukan teks asli. "
+            "Kode verifikasi email hanya dipakai untuk memastikan alamat "
+            "email pemilik akun.</p>"
+            "<p>Situs ini dapat menampilkan iklan dari Google AdSense. "
+            "Google dan mitra iklannya dapat memakai cookie untuk "
+            "menampilkan iklan berdasarkan kunjungan pengguna ke situs ini "
+            "dan situs lain. Pengguna dapat mengatur atau menonaktifkan "
+            "iklan yang dipersonalisasi melalui pengaturan iklan Google.</p>"
+            "<p>Data siswa tidak dijual kepada pihak lain. Permintaan "
+            "penghapusan akun dapat dikirim ke "
+            "<a href=\"mailto:saikooopss9@gmail.com\">saikooopss9@gmail.com</a>.</p>")
+    if path == "/materi-publik":
+        bagian = ["<p>Ringkasan materi yang dipelajari di Learnhub Kisvoca. "
+                  "Praktik dan validasi lab tersedia untuk siswa setelah masuk.</p>"]
+        for _id, judul in TOPICS:
+            teori = THEORY.get(_id) or {}
+            ringkasan = teori.get("ringkasan") or ""
+            bagian.append("<h2>" + judul + "</h2><p>" + ringkasan + "</p>")
+        return halaman_publik("Materi Linux Debian dan Windows Server",
+                              "".join(bagian))
+    return None
+
+
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 _db_lock = threading.RLock()  # RLock: audit() dipanggil dari dalam blok _db_lock
@@ -1385,6 +1464,7 @@ footer.site .wrap{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-bet
   html{scroll-behavior:auto}
 }
 </style>
+__ADSENSE__
 </head>
 <body>
 
@@ -1654,7 +1734,7 @@ powershell -ExecutionPolicy Bypass -File $env:TEMP\install-learnhub.ps1 -ServerU
 <footer class="site">
   <div class="wrap">
     <span>Learnhub Kisvoca, dibuat oleh Ida Bagus · <a href="mailto:saikooopss9@gmail.com">saikooopss9@gmail.com</a></span>
-    <span>Hasil biner: <span class="mono">1</span> benar · <span class="mono">0</span> salah</span>
+    <span><a href="/materi-publik">Materi</a> · <a href="/tentang">Tentang</a> · <a href="/privasi">Privasi</a> · <a href="/kontak">Kontak</a></span>
   </div>
 </footer>
 
@@ -2055,13 +2135,34 @@ class Handler(BaseHTTPRequestHandler):
                     .replace("__TOPICS_JSON__", json.dumps(TOPICS))
                     .replace("__LABS_JSON__", json.dumps(LABS))
                     .replace("__NOTES_JSON__", json.dumps(NOTES))
-                    .replace("__THEORY_JSON__", json.dumps(THEORY))).encode()
+                    .replace("__THEORY_JSON__", json.dumps(THEORY))
+                    .replace("__ADSENSE__", adsense_script())).encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Referrer-Policy", "same-origin")
             self.send_header("Cache-Control", "no-cache")
+            self.end_headers()
+            self.wfile.write(body)
+        elif path == "/ads.txt":
+            if re.fullmatch(r"ca-pub-\d+", ADSENSE_CLIENT or ""):
+                pub = ADSENSE_CLIENT.replace("ca-", "", 1)
+                body = ("google.com, " + pub +
+                        ", DIRECT, f08c47fec0942fa0\n").encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/plain; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            else:
+                self.send_json(404, {"ok": False, "error": "ads.txt belum diatur"})
+        elif path in ("/tentang", "/kontak", "/privasi", "/materi-publik"):
+            body = isi_halaman_publik(path).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("X-Content-Type-Options", "nosniff")
             self.end_headers()
             self.wfile.write(body)
         elif path == "/api/me":
