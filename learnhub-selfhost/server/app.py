@@ -43,6 +43,9 @@ CODE_RESEND_COOLDOWN = 60
 DEV_SHOW_CODE = os.environ.get("LEARNHUB_DEV_SHOW_CODE", "") == "1"
 # ID publisher AdSense, contoh ca-pub-1234567890123456. Kosong = iklan mati.
 ADSENSE_CLIENT = os.environ.get("LEARNHUB_ADSENSE_CLIENT", "").strip()
+# Cloudflare Turnstile untuk form daftar. Kosong = captcha mati.
+TURNSTILE_SITE_KEY = os.environ.get("LEARNHUB_TURNSTILE_SITE_KEY", "").strip()
+TURNSTILE_SECRET = os.environ.get("LEARNHUB_TURNSTILE_SECRET", "").strip()
 
 SMTP_HOST = os.environ.get("SMTP_HOST", "smtp.gmail.com").strip()
 SMTP_PORT = int(os.environ.get("SMTP_PORT", "587") or "587")
@@ -851,6 +854,47 @@ def isi_halaman_publik(path):
     return None
 
 
+
+def turnstile_aktif():
+    return bool(TURNSTILE_SITE_KEY and TURNSTILE_SECRET)
+
+
+def turnstile_script():
+    if not turnstile_aktif():
+        return ""
+    return ('<script src="https://challenges.cloudflare.com/turnstile/v0/api.js"'
+            ' async defer></script>')
+
+
+def turnstile_widget():
+    if not turnstile_aktif():
+        return ""
+    return ('<div class="cf-turnstile" data-sitekey="' + TURNSTILE_SITE_KEY +
+            '" data-language="id" style="margin:12px 0"></div>')
+
+
+def turnstile_lolos(token, ip):
+    """True bila captcha mati atau token dinyatakan sah oleh Cloudflare."""
+    if not turnstile_aktif():
+        return True
+    if not token:
+        return False
+    try:
+        import urllib.parse
+        import urllib.request
+        data = urllib.parse.urlencode(
+            {"secret": TURNSTILE_SECRET, "response": token,
+             "remoteip": ip}).encode()
+        req = urllib.request.Request(
+            "https://challenges.cloudflare.com/turnstile/v0/siteverify",
+            data=data)
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            hasil = json.loads(resp.read().decode())
+        return bool(hasil.get("success"))
+    except Exception:
+        return False
+
+
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 _db_lock = threading.RLock()  # RLock: audit() dipanggil dari dalam blok _db_lock
@@ -1465,6 +1509,7 @@ footer.site .wrap{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-bet
 }
 </style>
 __ADSENSE__
+__TURNSTILE_SCRIPT__
 </head>
 <body>
 
@@ -1545,6 +1590,7 @@ __ADSENSE__
         <input id="rgEmail" type="email" autocomplete="email" placeholder="nama@email.com">
         <label class="field" for="rgPass">Password</label>
         <input id="rgPass" type="password" autocomplete="new-password" placeholder="Minimal 8 karakter">
+        __TURNSTILE_WIDGET__
         <button class="btn block" id="registerBtn" type="submit">Daftar</button>
       </form>
 
@@ -1815,10 +1861,11 @@ $('registerForm').onsubmit=async e=>{
   e.preventDefault();
   try{
     const d=await api('/api/auth/register',{name:$('rgName').value,className:$('rgClass').value,
-      email:$('rgEmail').value,password:$('rgPass').value});
+      email:$('rgEmail').value,password:$('rgPass').value,
+      turnstileToken:(document.querySelector('[name="cf-turnstile-response"]')||{}).value||''});
     $('vfEmail').value=$('rgEmail').value;showAuth('verify');
     authMsg(d.message+(d.devCode?('\n[Kode mode dev: '+d.devCode+']'):''),true);
-  }catch(err){authMsg(err.message);}
+  }catch(err){authMsg(err.message);if(window.turnstile)turnstile.reset();}
 };
 $('resendBtn').onclick=async()=>{
   try{const d=await api('/api/auth/resend',{email:$('vfEmail').value});
@@ -2136,7 +2183,9 @@ class Handler(BaseHTTPRequestHandler):
                     .replace("__LABS_JSON__", json.dumps(LABS))
                     .replace("__NOTES_JSON__", json.dumps(NOTES))
                     .replace("__THEORY_JSON__", json.dumps(THEORY))
-                    .replace("__ADSENSE__", adsense_script())).encode()
+                    .replace("__ADSENSE__", adsense_script())
+                    .replace("__TURNSTILE_SCRIPT__", turnstile_script())
+                    .replace("__TURNSTILE_WIDGET__", turnstile_widget())).encode()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -2231,6 +2280,9 @@ class Handler(BaseHTTPRequestHandler):
         ip = self.client_ip()
         if rate_limited("register:" + ip, 10, 3600):
             self.send_json(429, {"ok": False, "error": "Terlalu banyak pendaftaran dari alamat ini, coba lagi nanti."})
+            return
+        if not turnstile_lolos(str(payload.get("turnstileToken") or ""), ip):
+            self.send_json(400, {"ok": False, "error": "Verifikasi captcha gagal, coba lagi."})
             return
         name = str(payload.get("name") or "").strip()[:100]
         class_name = str(payload.get("className") or "").strip()[:50]
