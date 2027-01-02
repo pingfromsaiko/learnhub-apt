@@ -2552,6 +2552,7 @@ class Handler(BaseHTTPRequestHandler):
                 conn.execute(
                     "UPDATE users SET role='guru', verified_at=COALESCE(verified_at,?),"
                     " disabled_at=NULL WHERE id=?", (now, target_id))
+                conn.commit()  # lepas kunci tulis sebelum audit menulis
                 audit(user["id"], "guru-promote", target["email"], target["name"])
                 self.send_json(200, {"ok": True})
                 return
@@ -2564,6 +2565,7 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 conn.execute("UPDATE users SET role='siswa' WHERE id=?", (target_id,))
                 conn.execute("DELETE FROM sessions WHERE user_id=?", (target_id,))
+                conn.commit()  # lepas kunci tulis sebelum audit menulis
                 audit(user["id"], "guru-demote", target["email"], target["name"])
                 self.send_json(200, {"ok": True})
                 return
