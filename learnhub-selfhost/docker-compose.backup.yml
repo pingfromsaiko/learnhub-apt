@@ -5,11 +5,13 @@ services:
   backup:
     image: learnhub-selfhost:0.2.0
     container_name: learnhub-backup
+    user: "0:0"
     entrypoint: ["python3", "/backup/backup.py"]
     environment:
       DB_PATH: /data/learnhub.db
       BACKUP_DIR: /backups
       BACKUP_RETENSI_HARI: "14"
+      TZ: Asia/Jakarta
     volumes:
       - learnhub-data:/data:ro
       - ./backups:/backups
